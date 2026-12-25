@@ -1,0 +1,3804 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#13110f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Incense Timer">
+  <meta name="description" content="Incense Timer — a quiet, minimalist offline incense stick timer with drifting smoke, natural falling ash, and a soft singing bowl chime.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Incense Timer">
+  <meta property="og:description" content="Slide to light a single stick of incense. Watch the ember breathe and smoke drift without clock anxiety.">
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #13110f;
+  --surface: #1d1a16;
+  --surface-elevated: #26211c;
+  --ink: #eae2d4;
+  --ink-soft: #9e9384;
+  --accent: #d8643a;
+  --accent-soft: rgba(216, 100, 58, 0.22);
+  --line: #312b25;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  color-scheme: dark;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root {
+    --top-gap: clamp(40px, 6svh, 72px);
+  }
+}
+
+@media (max-height: 500px) {
+  :root {
+    --top-gap: 24px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-x: hidden;
+}
+
+body {
+  position: relative;
+  display: grid;
+}
+
+.incense-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(18px, env(safe-area-inset-right, 0px))
+           max(18px, env(safe-area-inset-bottom, 0px))
+           max(18px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.topbar,
+.controls,
+.error-banner,
+dialog {
+  pointer-events: auto;
+}
+
+.topbar {
+  width: min(100%, 60rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.brand strong {
+  font-size: clamp(1rem, 2.2vw, 1.15rem);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-line .author-tag {
+  color: #8b8173;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button,
+select,
+#offline,
+.share-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  color: var(--ink);
+  background: rgba(29, 26, 22, 0.76);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 180ms ease, border-color 180ms ease, opacity 220ms ease, transform 120ms ease;
+}
+
+button:hover,
+select:hover,
+#offline:hover,
+.share-btn:hover {
+  background: var(--surface-elevated);
+  border-color: #463d34;
+}
+
+button:active,
+.share-btn:active {
+  transform: scale(0.985);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: min(44vw, 12.5rem);
+  white-space: nowrap;
+  font-size: 0.92rem;
+  padding-inline: 10px 8px;
+  background: rgba(25, 22, 18, 0.76);
+}
+
+#help {
+  width: var(--tap-min);
+  padding: 0;
+  font-weight: 500;
+  font-size: 1.05rem;
+}
+
+.error-banner {
+  width: min(100%, 34rem);
+  justify-self: center;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: rgba(65, 28, 22, 0.92);
+  border: 1px solid rgba(216, 100, 58, 0.55);
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+.error-banner[hidden] {
+  display: none;
+}
+
+.canvas-spacer {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 18vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: clamp(14px, 3vh, 32px);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.ember-hint {
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  opacity: 0;
+  transition: opacity 420ms ease;
+  pointer-events: none;
+  text-align: center;
+}
+
+.ember-hint.visible {
+  opacity: 0.88;
+}
+
+.time-peek {
+  margin: 8px 0 0;
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(234, 226, 212, 0.72);
+  opacity: 0;
+  transition: opacity 480ms ease;
+  pointer-events: none;
+  min-height: 1.4em;
+}
+
+.time-peek.visible {
+  opacity: 1;
+}
+
+.status-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + 132px);
+  transform: translate(-50%, 6px);
+  max-width: min(90vw, 24rem);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(34, 29, 24, 0.94);
+  border: 1px solid #483f35;
+  color: var(--ink);
+  font-size: 0.88rem;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 220ms ease;
+  z-index: 20;
+}
+
+.status-toast.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.controls {
+  width: min(100%, 26rem);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: clamp(4px, 1.5vh, 14px);
+}
+
+.panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.duration-group {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.dur-btn {
+  min-height: var(--tap-min);
+  padding: 8px 6px;
+  border-radius: 999px;
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+  background: rgba(24, 21, 18, 0.72);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.dur-btn.active {
+  background: var(--surface-elevated);
+  border-color: rgba(216, 100, 58, 0.65);
+  color: var(--ink);
+}
+
+.ignite-track {
+  position: relative;
+  width: 100%;
+  height: 54px;
+  border-radius: 999px;
+  background: rgba(24, 21, 18, 0.84);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.ignite-track:active {
+  cursor: grabbing;
+}
+
+.ignite-fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 0%;
+  background: linear-gradient(90deg, rgba(216, 100, 58, 0.14), rgba(216, 100, 58, 0.34));
+  pointer-events: none;
+}
+
+.ignite-label {
+  position: relative;
+  z-index: 1;
+  font-size: 0.94rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+.ignite-thumb {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #3c2a21, #271b15);
+  border: 1px solid rgba(216, 100, 58, 0.65);
+  color: #f09567;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 14px rgba(216, 100, 58, 0.25);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.burning-panel {
+  flex-direction: row;
+  justify-content: center;
+  gap: 12px;
+  opacity: 0.62;
+  transition: opacity 320ms ease;
+}
+
+.burning-panel:hover,
+.burning-panel:focus-within,
+.burning-panel.awake {
+  opacity: 0.98;
+}
+
+.icon-btn {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.icon-btn svg[hidden] {
+  display: none;
+}
+
+.ghost-btn {
+  min-height: 46px;
+  padding: 8px 22px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  background: rgba(24, 21, 18, 0.65);
+}
+
+.ghost-btn.armed {
+  border-color: var(--accent);
+  color: var(--ink);
+  background: rgba(112, 42, 24, 0.45);
+}
+
+.done-panel {
+  gap: 8px;
+  padding: 12px 16px;
+  background: rgba(19, 17, 15, 0.72);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  backdrop-filter: blur(4px);
+}
+
+.done-message {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+
+.done-count {
+  margin: 0 0 6px;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.done-count:empty {
+  display: none;
+}
+
+.primary-btn {
+  min-height: 48px;
+  padding: 10px 28px;
+  border-radius: 999px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #19120e;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.primary-btn:hover {
+  background: #e17249;
+  border-color: #e17249;
+}
+
+/* Mobile landscape: compact bottom single row so incense & smoke breathe freely */
+@media (max-height: 500px) and (orientation: landscape) {
+  .controls {
+    width: min(100%, 34rem);
+    padding-bottom: 0;
+  }
+  .ready-panel {
+    flex-direction: row;
+    gap: 10px;
+  }
+  .duration-group {
+    flex: 1 1 50%;
+    gap: 6px;
+  }
+  .ignite-track {
+    flex: 1 1 50%;
+    height: 48px;
+  }
+  .ignite-thumb {
+    width: 38px;
+    height: 38px;
+  }
+  .status-toast {
+    bottom: 74px;
+  }
+}
+
+/* Help dialog */
+dialog {
+  color: var(--ink);
+  width: min(92vw, 29rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #1a1714;
+  padding: 20px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+dialog::backdrop {
+  background: rgba(8, 7, 6, 0.72);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+
+#close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.share-row {
+  margin-bottom: 16px;
+}
+
+.share-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--surface-elevated);
+  border-color: rgba(216, 100, 58, 0.5);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.prefs-section,
+.guide-section {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 14px;
+}
+
+dialog h3 {
+  margin: 0 0 8px;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+dialog p {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: #cbc2b4;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 0.93rem;
+  cursor: pointer;
+}
+
+.pref-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pref-inline {
+  margin: 2px 0 10px;
+}
+
+.secondary-btn {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 0.88rem;
+  background: var(--surface);
+}
+
+.pref-note {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  margin-top: -2px;
+}
+
+#update[hidden] {
+  display: none;
+}
+
+#update {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: var(--surface-elevated);
+  overflow-wrap: anywhere;
+}
+
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+#offline {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  text-decoration: none;
+  background: var(--surface-elevated);
+  overflow-wrap: anywhere;
+}
+
+#offline small {
+  color: var(--ink-soft);
+  font-size: 0.82em;
+}
+
+/* Version history */
+#versions {
+  margin-block: 14px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+#versions[open] {
+  padding-bottom: 10px;
+}
+
+#versions p {
+  margin: 6px 0 12px;
+  font-size: 0.9rem;
+}
+
+.current-version {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+#pastVersions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+#pastVersions div {
+  flex: 1 0 6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#pastVersions time {
+  display: block;
+  font-weight: 400;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+#pastVersions a,
+#allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+
+#pastVersions span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 2 0 max-content;
+  max-width: 100%;
+}
+
+#pastVersions a {
+  flex: 1 0 auto;
+  min-width: 4rem;
+}
+
+#allVersions {
+  width: 100%;
+  margin-top: 4px;
+}
+
+#versions [hidden] {
+  display: none;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 14px;
+  font-size: 0.88rem;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+footer p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+footer a {
+  color: #e4a386;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  width: fit-content;
+}
+
+footer a:hover {
+  text-decoration: underline;
+}
+
+footer .more-apps {
+  color: var(--ink);
+  font-weight: 500;
+  padding-top: 4px;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+  <title>Incense Timer</title>
+</head>
+<body>
+  <canvas id="incenseCanvas" class="incense-canvas" aria-hidden="true"></canvas>
+
+  <main id="stage" class="stage" data-state="ready">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle">Incense Timer</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version"></small>
+          <span class="author-tag">by TaiOne</span>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span id="errorText" data-text="errorFallback">Something went wrong.</span>
+      <button id="reloadBtn" type="button" data-text="reloadReset">Reset &amp; reload</button>
+    </div>
+
+    <div class="canvas-spacer" id="touchArea" aria-hidden="true">
+      <p id="emberHint" class="ember-hint" aria-live="polite"></p>
+      <p id="timePeek" class="time-peek" dir="ltr" aria-live="polite"></p>
+    </div>
+
+    <div id="statusToast" class="status-toast" role="status" aria-live="polite"></div>
+
+    <section id="controls" class="controls" aria-label="Incense controls">
+      <div id="readyPanel" class="panel ready-panel">
+        <div id="durationGroup" class="duration-group" role="radiogroup" aria-label="Burn duration">
+          <button type="button" class="dur-btn" data-minutes="5" role="radio" aria-checked="false">5</button>
+          <button type="button" class="dur-btn active" data-minutes="15" role="radio" aria-checked="true">15</button>
+          <button type="button" class="dur-btn" data-minutes="30" role="radio" aria-checked="false">30</button>
+          <button type="button" class="dur-btn" data-minutes="45" role="radio" aria-checked="false">45</button>
+        </div>
+        <div id="igniteTrack" class="ignite-track" dir="ltr" role="slider" tabindex="0"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Slide to light incense">
+          <span id="igniteFill" class="ignite-fill" aria-hidden="true"></span>
+          <span id="igniteLabel" class="ignite-label" data-text="slideToLight">Slide to light</span>
+          <span id="igniteThumb" class="ignite-thumb" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3c2.5 3.6 5 6.4 5 10a5 5 0 0 1-10 0c0-2.6 1.6-4.7 3-6.6.2 1.8 1.2 2.9 2.3 3.2C12.1 7.3 11.7 5.1 12 3Z"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <div id="burningPanel" class="panel burning-panel" hidden>
+        <button id="soundToggle" type="button" class="icon-btn" aria-pressed="true" aria-label="Singing bowl sound">
+          <svg id="soundIconOn" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 10.5c0 4.8 3.6 8 8 8s8-3.2 8-8H4Z"/>
+            <path d="M9 6.5c.8-1 2.2-1.5 3-1.5s2.2.5 3 1.5"/>
+          </svg>
+          <svg id="soundIconOff" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" hidden aria-hidden="true">
+            <path d="M4 10.5c0 4.8 3.6 8 8 8s8-3.2 8-8H4Z"/>
+            <path d="M5 5l14 14"/>
+          </svg>
+        </button>
+        <button id="extinguish" type="button" class="ghost-btn" data-text="extinguish">Extinguish</button>
+      </div>
+
+      <div id="donePanel" class="panel done-panel" hidden>
+        <p id="doneMessage" class="done-message" data-text="doneTitle">Incense spent</p>
+        <p id="doneCount" class="done-count"></p>
+        <button id="relight" type="button" class="primary-btn" data-text="relight">Light another</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="button" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-row">
+      <button id="shareBtn" type="button" class="share-btn">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12"/>
+          <path d="m7.5 7.5 4.5-4.5 4.5 4.5"/>
+          <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+        </svg>
+        <span data-text="shareApp">Share</span>
+      </button>
+    </div>
+
+    <section class="prefs-section" aria-labelledby="prefsHeading">
+      <h3 id="prefsHeading" data-text="prefsTitle">Preferences</h3>
+      <label class="pref-row">
+        <span data-text="prefSoundLabel">Singing bowl chime</span>
+        <input id="prefSound" type="checkbox" checked>
+      </label>
+      <div class="pref-inline">
+        <button id="testBell" type="button" class="secondary-btn" data-text="testBell">Preview bowl</button>
+      </div>
+      <label class="pref-row">
+        <span data-text="prefShowTimeLabel">Show faint remaining time</span>
+        <input id="prefShowTime" type="checkbox">
+      </label>
+      <label class="pref-row">
+        <span data-text="prefTiltLabel">Tilt phone to guide smoke</span>
+        <input id="prefTilt" type="checkbox">
+      </label>
+      <p id="tiltNote" class="pref-note" data-text="tiltNote"></p>
+      <label class="pref-row">
+        <span data-text="prefWakeLabel">Keep screen awake</span>
+        <input id="prefWake" type="checkbox" checked>
+      </label>
+    </section>
+
+    <section class="guide-section">
+      <h3 data-text="howTitle">How to use</h3>
+      <p data-text="howLight"></p>
+      <p data-text="howSmoke"></p>
+      <p data-text="howAudio"></p>
+      <p data-text="howPrivacy"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      <a id="moreApps" class="more-apps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Incense Timer",
+    "pageDescription": "A quiet, minimalist incense stick timer with drifting smoke, natural falling ash, and a soft singing bowl chime.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "durationGroup": "Burn duration",
+    "minUnit": "{min} min",
+    "slideToLight": "Slide to light",
+    "slideAria": "Slide right to light the incense",
+    "hintReady": "Swipe across the tip or slide below to light",
+    "hintBurningPeek": "Tap anywhere to glimpse remaining time",
+    "remainingApprox": "About {min} min left",
+    "remainingMoment": "Almost spent",
+    "soundToggle": "Toggle singing bowl sound",
+    "soundOn": "Singing bowl on",
+    "soundOff": "Singing bowl muted",
+    "extinguish": "Extinguish",
+    "extinguishConfirm": "Tap again to extinguish",
+    "extinguished": "Incense extinguished",
+    "doneTitle": "Incense spent",
+    "doneCountToday": "Stick #{n} today",
+    "relight": "Light another",
+    "shareApp": "Share",
+    "shareText": "Incense Timer — a quiet offline stick of incense with drifting smoke and a soft singing bowl chime.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Could not copy link",
+    "prefsTitle": "Preferences",
+    "prefSoundLabel": "Singing bowl chime",
+    "testBell": "Preview bowl",
+    "prefShowTimeLabel": "Show faint remaining time",
+    "prefTiltLabel": "Tilt phone to guide smoke",
+    "tiltNote": "You can always swipe across the smoke on touchscreens or desktop.",
+    "tiltEnabled": "Tilt sensing enabled",
+    "tiltDenied": "Motion permission denied — swipe to guide smoke",
+    "tiltUnsupported": "Tilt sensor unavailable — swipe to guide smoke",
+    "prefWakeLabel": "Keep screen awake",
+    "howTitle": "How to use",
+    "howLight": "Choose **5, 15, 30, or 45 minutes**, then **slide the switch** (or swipe across the incense tip) to light it.",
+    "howSmoke": "Tilt your phone gently or **drag across the screen** to sway the smoke. Ash lengthens and falls softly on its own. No countdown is shown unless you turn it on.",
+    "howAudio": "A soft **singing bowl** rings when the stick finishes. Lock screen, background tabs, or a silent switch may hush browser audio; use **Preview bowl** above to check first. No silent audio is used to keep the screen awake.",
+    "howPrivacy": "Works **100% offline** with zero external resources. Your preferences and today’s count stay solely on this device.",
+    "errorFallback": "Something went wrong.",
+    "reloadReset": "Reset & reload",
+    "recoveredNote": "Session resumed"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "一炷香靜心計時",
+    "pageDescription": "極簡暗色東方留白電子燒香計時，輕量嬝嬝細煙、香灰緩落與柔和頌缽收尾音。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他應用程式（另開新分頁）",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "durationGroup": "燃燒時間",
+    "minUnit": "{min} 分",
+    "slideToLight": "滑動點火",
+    "slideAria": "向右滑動點燃線香",
+    "hintReady": "滑過香頭或下方滑塊即可點火",
+    "hintBurningPeek": "輕觸畫面可暫時查看約略剩餘時間",
+    "remainingApprox": "約剩 {min} 分鐘",
+    "remainingMoment": "餘香將盡",
+    "soundToggle": "切換頌缽收尾音",
+    "soundOn": "頌缽音開啟",
+    "soundOff": "頌缽音靜音",
+    "extinguish": "熄香",
+    "extinguishConfirm": "再點一次熄滅",
+    "extinguished": "已熄香",
+    "doneTitle": "一炷香盡",
+    "doneCountToday": "今日第 {n} 炷",
+    "relight": "再點一炷",
+    "shareApp": "分享",
+    "shareText": "一炷香靜心計時 — 極簡暗色電子燒香，沒有倒數焦慮，只有呼吸明滅與嬝嬝細煙。",
+    "shareCopied": "已複製網址",
+    "shareFailed": "無法複製網址",
+    "prefsTitle": "偏好設定",
+    "prefSoundLabel": "收尾頌缽音",
+    "testBell": "試聽頌缽",
+    "prefShowTimeLabel": "微光顯示剩餘時間",
+    "prefTiltLabel": "手機微傾改變飄煙",
+    "tiltNote": "任何裝置皆可直接在畫面上滑動撥煙。",
+    "tiltEnabled": "已開啟微傾感應",
+    "tiltDenied": "未取得動作感應權限，請改用滑動撥煙",
+    "tiltUnsupported": "此裝置不支援微傾感應，可滑動撥煙",
+    "prefWakeLabel": "燃燒時保持螢幕常亮",
+    "howTitle": "使用方式",
+    "howLight": "先選擇 **5、15、30 或 45 分鐘**，再**向右滑動點火條**（或直接滑過香頭）即可燃香。",
+    "howSmoke": "輕傾手機或**用手指在畫面上左右撥動**，就能改變細煙飄向；香灰會隨時間變長並自然斷落。預設**不顯示倒數數字**，避免計時焦慮。",
+    "howAudio": "燃盡時會響起極淡的**頌缽收尾音**。鎖屏、切到背景或手機靜音鍵可能讓瀏覽器無法發聲，建議先按上方「**試聽頌缽**」確認。本工具**不使用**無聲音訊防止休眠。",
+    "howPrivacy": "全程 **100% 離線運作**、零外部資源。偏好設定與今日炷數**僅保存在本機**，不會上傳。",
+    "errorFallback": "發生未預期的錯誤。",
+    "reloadReset": "重設並重新載入",
+    "recoveredNote": "已接續前一炷香"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "一炷香静心计时",
+    "pageDescription": "极简暗色东方留白电子烧香计时，轻量袅袅细烟、香灰缓落与柔和颂钵收尾音。",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他应用（在新标签页中打开）",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "durationGroup": "燃烧时长",
+    "minUnit": "{min} 分",
+    "slideToLight": "滑动点火",
+    "slideAria": "向右滑动点燃线香",
+    "hintReady": "滑过香头或下方滑块即可点火",
+    "hintBurningPeek": "轻触画面可暂时查看约略剩余时间",
+    "remainingApprox": "约剩 {min} 分钟",
+    "remainingMoment": "余香将尽",
+    "soundToggle": "切换颂钵收尾音",
+    "soundOn": "颂钵音开启",
+    "soundOff": "颂钵音静音",
+    "extinguish": "熄香",
+    "extinguishConfirm": "再点一次熄灭",
+    "extinguished": "已熄香",
+    "doneTitle": "一炷香尽",
+    "doneCountToday": "今日第 {n} 炷",
+    "relight": "再点一炷",
+    "shareApp": "分享",
+    "shareText": "一炷香静心计时 — 极简暗色电子烧香，没有倒数焦虑，只有呼吸明灭与袅袅细烟。",
+    "shareCopied": "已复制链接",
+    "shareFailed": "无法复制链接",
+    "prefsTitle": "偏好设置",
+    "prefSoundLabel": "收尾颂钵音",
+    "testBell": "试听颂钵",
+    "prefShowTimeLabel": "微光显示剩余时间",
+    "prefTiltLabel": "手机微倾改变飘烟",
+    "tiltNote": "任何设备均可直接在画面上滑动拨烟。",
+    "tiltEnabled": "已开启微倾感应",
+    "tiltDenied": "未取得动作感应权限，请改用滑动拨烟",
+    "tiltUnsupported": "此设备不支持微倾感应，可滑动拨烟",
+    "prefWakeLabel": "燃烧时保持屏幕常亮",
+    "howTitle": "使用方式",
+    "howLight": "先选择 **5、15、30 或 45 分钟**，再**向右滑动点火条**（或直接滑过香头）即可燃香。",
+    "howSmoke": "轻倾手机或**用手指在画面上左右拨动**，就能改变细烟飘向；香灰会随时间变长并自然断落。默认**不显示倒数数字**，避免计时焦虑。",
+    "howAudio": "燃尽时会响起极淡的**颂钵收尾音**。锁屏、切到后台或静音键可能影响浏览器发声，建议先点上方“**试听颂钵**”确认。本工具**不使用**无声音频防止休眠。",
+    "howPrivacy": "全程 **100% 离线运行**、零外部资源。偏好设置与今日炷数**仅保存在本地**，不会上传。",
+    "errorFallback": "发生意外错误。",
+    "reloadReset": "重置并重新加载",
+    "recoveredNote": "已接续前一炷香"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "お香タイマー",
+    "pageDescription": "静かな暗色の余白で楽しむ電子線香タイマー。たなびく煙、落ちる灰、やさしいシンギングボウルの余韻。",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "moreApps": "TaiOne のほかのアプリを見る ↗",
+    "moreAppsAria": "TaiOne のほかのアプリを見る（新しいタブで開きます）",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "durationGroup": "燃焼時間",
+    "minUnit": "{min} 分",
+    "slideToLight": "スライドして点火",
+    "slideAria": "右にスライドして線香に火をつける",
+    "hintReady": "先端をなぞるか下のスライダーで点火",
+    "hintBurningPeek": "画面をタップすると残り時間の目安を表示",
+    "remainingApprox": "残り約 {min} 分",
+    "remainingMoment": "もうすぐ尽きます",
+    "soundToggle": "ボウルの音を切り替え",
+    "soundOn": "ボウル音オン",
+    "soundOff": "ボウル音オフ",
+    "extinguish": "消す",
+    "extinguishConfirm": "もう一度押して消す",
+    "extinguished": "火を消しました",
+    "doneTitle": "燃え尽きました",
+    "doneCountToday": "今日 {n} 本目",
+    "relight": "もう一本焚く",
+    "shareApp": "共有",
+    "shareText": "お香タイマー — 数字に追われず、火種の呼吸と煙を眺める静かなオフライン線香。",
+    "shareCopied": "リンクをコピーしました",
+    "shareFailed": "コピーできませんでした",
+    "prefsTitle": "設定",
+    "prefSoundLabel": "終了時のシンギングボウル",
+    "testBell": "音を試し聴き",
+    "prefShowTimeLabel": "残り時間をうっすら表示",
+    "prefTiltLabel": "傾きで煙の向きを変える",
+    "tiltNote": "どの端末でも画面をなぞって煙を揺らせます。",
+    "tiltEnabled": "傾きセンサーを有効にしました",
+    "tiltDenied": "許可されませんでした。なぞって煙を動かせます",
+    "tiltUnsupported": "傾きセンサー非対応。なぞって煙を動かせます",
+    "prefWakeLabel": "燃焼中は画面を点灯維持",
+    "howTitle": "使い方",
+    "howLight": "**5・15・30・45 分**から選び、**下のスライダーを右へ滑らせる**（または先端をなぞる）と火が点きます。",
+    "howSmoke": "端末を少し傾けるか**画面を左右になぞる**と煙が流れます。灰は伸びて自然に落ち、既定では**数字を表示しません**。",
+    "howAudio": "燃え尽きると淡い**シンギングボウル**が鳴ります。マナーモードや画面ロック中は鳴らないことがあるため、「**音を試し聴き**」で確認してください。無音オーディオによる常時点灯は行いません。",
+    "howPrivacy": "**完全オフライン**で動作し、外部通信はゼロ。設定と本日の本数は**端末内のみ**に保存されます。",
+    "errorFallback": "問題が発生しました。",
+    "reloadReset": "リセットして再読み込み",
+    "recoveredNote": "前回の線香を再開しました"
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "향 타이머",
+    "pageDescription": "고요한 어두운 여백 속 디지털 선향 타이머. 피어오르는 연기, 떨어지는 재, 잔잔한 싱잉볼 울림.",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "moreAppsAria": "TaiOne의 다른 앱 보기(새 탭에서 열림)",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "durationGroup": "타는 시간",
+    "minUnit": "{min}분",
+    "slideToLight": "밀어서 점화",
+    "slideAria": "오른쪽으로 밀어 향에 불 붙이기",
+    "hintReady": "향 끝을 스치거나 아래 막대를 밀어 점화하세요",
+    "hintBurningPeek": "화면을 탭하면 남은 시간을 잠시 볼 수 있습니다",
+    "remainingApprox": "약 {min}분 남음",
+    "remainingMoment": "거의 다 탔습니다",
+    "soundToggle": "싱잉볼 소리 전환",
+    "soundOn": "싱잉볼 켜짐",
+    "soundOff": "싱잉볼 음소거",
+    "extinguish": "끄기",
+    "extinguishConfirm": "한 번 더 눌러 끄기",
+    "extinguished": "향을 껐습니다",
+    "doneTitle": "향이 다 탔습니다",
+    "doneCountToday": "오늘 {n}번째 향",
+    "relight": "새 향 피우기",
+    "shareApp": "공유",
+    "shareText": "향 타이머 — 숫자 부담 없이 불씨와 연기를 바라보는 고요한 오프라인 향.",
+    "shareCopied": "링크를 복사했습니다",
+    "shareFailed": "링크를 복사할 수 없습니다",
+    "prefsTitle": "설정",
+    "prefSoundLabel": "마무리 싱잉볼 소리",
+    "testBell": "소리 미리 듣기",
+    "prefShowTimeLabel": "남은 시간 은은하게 표시",
+    "prefTiltLabel": "기울기로 연기 방향 조절",
+    "tiltNote": "모든 기기에서 화면을 밀어 연기를 움직일 수 있습니다.",
+    "tiltEnabled": "기울기 감지가 켜졌습니다",
+    "tiltDenied": "권한이 거부되어 밀어서 연기를 움직여야 합니다",
+    "tiltUnsupported": "기울기 센서를 사용할 수 없습니다. 밀어서 조절하세요",
+    "prefWakeLabel": "타는 동안 화면 유지",
+    "howTitle": "사용 방법",
+    "howLight": "**5, 15, 30, 45분** 중 고른 뒤 **아래 막대를 오른쪽으로 밀어**(또는 향 끝을 스쳐) 불을 붙입니다.",
+    "howSmoke": "휴대폰을 살짝 기울이거나 **화면을 좌우로 밀어** 연기를 흐르게 할 수 있습니다. 재는 길어지며 자연스럽게 떨어집니다.",
+    "howAudio": "다 타면 잔잔한 **싱잉볼**이 울립니다. 잠금 화면이나 무음 모드에서는 소리가 들리지 않을 수 있으니 ‘**소리 미리 듣기**’로 확인하세요.",
+    "howPrivacy": "**100% 오프라인**으로 동작하며 외부 리소스를 불러오지 않습니다. 설정과 기록은 **이 기기**에만 저장됩니다.",
+    "errorFallback": "문제가 발생했습니다.",
+    "reloadReset": "초기화 후 새로고침",
+    "recoveredNote": "이전 향을 이어갑니다"
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Temporizador de incienso",
+    "pageDescription": "Un temporizador minimalista de incienso sin conexión con humo suave, ceniza natural y cuenco tibetano.",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "moreApps": "Más aplicaciones de TaiOne ↗",
+    "moreAppsAria": "Más aplicaciones de TaiOne (se abre en otra pestaña)",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "durationGroup": "Duración",
+    "minUnit": "{min} min",
+    "slideToLight": "Desliza para encender",
+    "slideAria": "Desliza a la derecha para encender el incienso",
+    "hintReady": "Pasa el dedo por la punta o desliza abajo",
+    "hintBurningPeek": "Toca la pantalla para ver el tiempo aproximado",
+    "remainingApprox": "Quedan ~{min} min",
+    "remainingMoment": "A punto de consumirse",
+    "soundToggle": "Alternar sonido de cuenco",
+    "soundOn": "Cuenco activado",
+    "soundOff": "Cuenco silenciado",
+    "extinguish": "Apagar",
+    "extinguishConfirm": "Toca de nuevo para apagar",
+    "extinguished": "Incienso apagado",
+    "doneTitle": "Incienso consumido",
+    "doneCountToday": "Varilla n.º {n} hoy",
+    "relight": "Encender otra",
+    "shareApp": "Compartir",
+    "shareText": "Temporizador de incienso — una varilla tranquila sin conexión con humo suave y cuenco tibetano.",
+    "shareCopied": "Enlace copiado",
+    "shareFailed": "No se pudo copiar",
+    "prefsTitle": "Preferencias",
+    "prefSoundLabel": "Sonido de cuenco tibetano",
+    "testBell": "Probar cuenco",
+    "prefShowTimeLabel": "Mostrar tiempo restante tenue",
+    "prefTiltLabel": "Inclinar para guiar el humo",
+    "tiltNote": "Siempre puedes deslizar el dedo para mover el humo.",
+    "tiltEnabled": "Sensor de inclinación activado",
+    "tiltDenied": "Permiso denegado; desliza para guiar el humo",
+    "tiltUnsupported": "Sensor no disponible; desliza para guiar el humo",
+    "prefWakeLabel": "Mantener pantalla encendida",
+    "howTitle": "Cómo usar",
+    "howLight": "Elige **5, 15, 30 o 45 minutos** y **desliza el control** (o cruza la punta) para encender.",
+    "howSmoke": "Inclina el teléfono o **desliza en la pantalla** para desviar el humo. La ceniza cae suavemente sola; **no hay cuenta atrás visible** salvo que la actives.",
+    "howAudio": "Un **cuenco tibetano** suena suavemente al finalizar. El silencio o el bloqueo pueden silenciarlo; usa **Probar cuenco** primero.",
+    "howPrivacy": "Funciona **100 % sin conexión**. Tus ajustes y el recuento diario permanecen en este dispositivo.",
+    "errorFallback": "Algo salió mal.",
+    "reloadReset": "Restablecer y recargar",
+    "recoveredNote": "Sesión reanudada"
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Cronômetro de incenso",
+    "pageDescription": "Um temporizador minimalista de incenso offline com fumaça leve, cinza natural e tigela tibetana.",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "moreAppsAria": "Mais apps de TaiOne (abre em nova aba)",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "durationGroup": "Duração",
+    "minUnit": "{min} min",
+    "slideToLight": "Deslize para acender",
+    "slideAria": "Deslize para a direita para acender o incenso",
+    "hintReady": "Deslize na ponta ou na barra abaixo para acender",
+    "hintBurningPeek": "Toque na tela para ver o tempo aproximado",
+    "remainingApprox": "Cerca de {min} min restantes",
+    "remainingMoment": "Quase no fim",
+    "soundToggle": "Alternar som da tigela",
+    "soundOn": "Som ligado",
+    "soundOff": "Som desligado",
+    "extinguish": "Apagar",
+    "extinguishConfirm": "Toque novamente para apagar",
+    "extinguished": "Incenso apagado",
+    "doneTitle": "Incenso consumido",
+    "doneCountToday": "Vareta #{n} hoje",
+    "relight": "Acender outro",
+    "shareApp": "Compartilhar",
+    "shareText": "Cronômetro de incenso — fumaça suave e tigela tibetana sem ansiedade do relógio.",
+    "shareCopied": "Link copiado",
+    "shareFailed": "Não foi possível copiar",
+    "prefsTitle": "Preferências",
+    "prefSoundLabel": "Som de tigela tibetana",
+    "testBell": "Testar som",
+    "prefShowTimeLabel": "Mostrar tempo restante suave",
+    "prefTiltLabel": "Inclinar para guiar a fumaça",
+    "tiltNote": "Você sempre pode deslizar na tela para mover a fumaça.",
+    "tiltEnabled": "Inclinação ativada",
+    "tiltDenied": "Permissão negada; deslize para guiar",
+    "tiltUnsupported": "Sensor indisponível; deslize para guiar",
+    "prefWakeLabel": "Manter tela ligada",
+    "howTitle": "Como usar",
+    "howLight": "Escolha **5, 15, 30 ou 45 minutos** e **deslize a barra** (ou passe sobre a ponta) para acender.",
+    "howSmoke": "Incline o celular ou **arraste na tela** para guiar a fumaça. A cinza cresce e cai sozinha.",
+    "howAudio": "Uma **tigela tibetana** toca ao terminar. O modo silencioso pode abafar o som; teste com **Testar som**.",
+    "howPrivacy": "Funciona **100% offline**, sem recursos externos. Seus dados ficam só neste aparelho.",
+    "errorFallback": "Algo deu errado.",
+    "reloadReset": "Redefinir e recarregar",
+    "recoveredNote": "Sessão retomada"
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Minuteur d'encens",
+    "pageDescription": "Un minuteur d'encens minimaliste hors ligne avec fumée légère, cendre naturelle et bol chantant.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "moreApps": "Autres apps de TaiOne ↗",
+    "moreAppsAria": "Autres apps de TaiOne (nouvel onglet)",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "durationGroup": "Durée",
+    "minUnit": "{min} min",
+    "slideToLight": "Glisser pour allumer",
+    "slideAria": "Glisser vers la droite pour allumer l'encens",
+    "hintReady": "Effleurez le bout ou glissez la barre",
+    "hintBurningPeek": "Touchez pour apercevoir le temps restant",
+    "remainingApprox": "Environ {min} min restantes",
+    "remainingMoment": "Presque consumé",
+    "soundToggle": "Activer ou couper le bol",
+    "soundOn": "Bol activé",
+    "soundOff": "Bol coupé",
+    "extinguish": "Éteindre",
+    "extinguishConfirm": "Appuyer encore pour éteindre",
+    "extinguished": "Encens éteint",
+    "doneTitle": "Encens consumé",
+    "doneCountToday": "Bâton n°{n} aujourd'hui",
+    "relight": "Allumer un autre",
+    "shareApp": "Partager",
+    "shareText": "Minuteur d'encens — un bâton hors ligne apaisant avec fumée fluide et bol chantant.",
+    "shareCopied": "Lien copié",
+    "shareFailed": "Copie impossible",
+    "prefsTitle": "Préférences",
+    "prefSoundLabel": "Son de bol chantant",
+    "testBell": "Écouter le bol",
+    "prefShowTimeLabel": "Afficher le temps discret",
+    "prefTiltLabel": "Incliner pour guider la fumée",
+    "tiltNote": "Glissez aussi sur l’écran pour orienter la fumée.",
+    "tiltEnabled": "Inclinaison activée",
+    "tiltDenied": "Autorisation refusée ; glissez sur l’écran",
+    "tiltUnsupported": "Capteur indisponible ; glissez sur l’écran",
+    "prefWakeLabel": "Garder l’écran allumé",
+    "howTitle": "Mode d'emploi",
+    "howLight": "Choisissez **5, 15, 30 ou 45 minutes**, puis **glissez le curseur** (ou effleurez le bout) pour allumer.",
+    "howSmoke": "Inclinez le téléphone ou **glissez sur l’écran** pour dévier la fumée. La cendre tombe d’elle-même.",
+    "howAudio": "Un **bol chantant** résonne en fin de combustion. Le mode silencieux peut couper le son : essayez **Écouter le bol**.",
+    "howPrivacy": "**100 % hors ligne**, sans ressource externe. Vos réglages restent sur cet appareil.",
+    "errorFallback": "Une erreur est survenue.",
+    "reloadReset": "Réinitialiser et recharger",
+    "recoveredNote": "Session reprise"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Räucherstäbchen-Timer",
+    "pageDescription": "Ruhiger Offline-Räucherstäbchen-Timer mit sanftem Rauch, fallender Asche und leisem Klangschalenton.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "moreAppsAria": "Weitere Apps von TaiOne (öffnet in neuem Tab)",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "durationGroup": "Brenndauer",
+    "minUnit": "{min} Min.",
+    "slideToLight": "Zum Anzünden ziehen",
+    "slideAria": "Nach rechts ziehen, um das Stäbchen anzuzünden",
+    "hintReady": "Über die Spitze wischen oder unten ziehen",
+    "hintBurningPeek": "Tippen, um die ungefähre Restzeit zu sehen",
+    "remainingApprox": "Noch ca. {min} Min.",
+    "remainingMoment": "Fast abgebrannt",
+    "soundToggle": "Klangschale umschalten",
+    "soundOn": "Klangschale an",
+    "soundOff": "Klangschale stumm",
+    "extinguish": "Löschen",
+    "extinguishConfirm": "Nochmal tippen zum Löschen",
+    "extinguished": "Stäbchen gelöscht",
+    "doneTitle": "Stäbchen verglüht",
+    "doneCountToday": "Heute Nr. {n}",
+    "relight": "Neues anzünden",
+    "shareApp": "Teilen",
+    "shareText": "Räucherstäbchen-Timer — ruhig offline abschalten mit feinem Rauch und Klangschale.",
+    "shareCopied": "Link kopiert",
+    "shareFailed": "Kopieren fehlgeschlagen",
+    "prefsTitle": "Einstellungen",
+    "prefSoundLabel": "Klangschalenton am Ende",
+    "testBell": "Ton testen",
+    "prefShowTimeLabel": "Restzeit dezent zeigen",
+    "prefTiltLabel": "Neigen lenkt den Rauch",
+    "tiltNote": "Du kannst den Rauch jederzeit auch per Wisch lenken.",
+    "tiltEnabled": "Neigungssensor aktiviert",
+    "tiltDenied": "Zugriff verweigert – bitte wischen",
+    "tiltUnsupported": "Kein Neigungssensor – bitte wischen",
+    "prefWakeLabel": "Bildschirm aktiv lassen",
+    "howTitle": "Anleitung",
+    "howLight": "Wähle **5, 15, 30 oder 45 Minuten** und **ziehe den Regler** (oder streiche über die Spitze) zum Anzünden.",
+    "howSmoke": "Neige das Gerät oder **wische über den Bildschirm**, um den Rauch zu lenken. Die Asche fällt von selbst.",
+    "howAudio": "Eine sanfte **Klangschale** ertönt am Ende. Stummschaltung oder Sperrbildschirm können den Ton dämpfen; teste mit **Ton testen**.",
+    "howPrivacy": "**100 % offline**, ohne externe Dienste. Einstellungen bleiben nur auf diesem Gerät.",
+    "errorFallback": "Etwas ist schiefgelaufen.",
+    "reloadReset": "Zurücksetzen & neu laden",
+    "recoveredNote": "Sitzung fortgesetzt"
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Timer per incenso",
+    "pageDescription": "Timer minimalista offline per incenso con fumo leggero, cenere naturale e campana tibetana.",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "moreApps": "Altre app di TaiOne ↗",
+    "moreAppsAria": "Altre app di TaiOne (si apre in una nuova scheda)",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "durationGroup": "Durata",
+    "minUnit": "{min} min",
+    "slideToLight": "Scorri per accendere",
+    "slideAria": "Scorri a destra per accendere l’incenso",
+    "hintReady": "Sfiora la punta o scorri sotto per accendere",
+    "hintBurningPeek": "Tocca lo schermo per un cenno del tempo residuo",
+    "remainingApprox": "Circa {min} min",
+    "remainingMoment": "Quasi esaurito",
+    "soundToggle": "Attiva o muta campana",
+    "soundOn": "Campana attiva",
+    "soundOff": "Campana muta",
+    "extinguish": "Spegni",
+    "extinguishConfirm": "Tocca di nuovo per spegnere",
+    "extinguished": "Incenso spento",
+    "doneTitle": "Incenso consumato",
+    "doneCountToday": "Bastoncino n. {n} oggi",
+    "relight": "Accendi un altro",
+    "shareApp": "Condividi",
+    "shareText": "Timer per incenso — fumo leggero e campana tibetana offline senza ansia da orologio.",
+    "shareCopied": "Link copiato",
+    "shareFailed": "Impossibile copiare",
+    "prefsTitle": "Preferenze",
+    "prefSoundLabel": "Suono di campana tibetana",
+    "testBell": "Ascolta prova",
+    "prefShowTimeLabel": "Mostra tempo residuo lieve",
+    "prefTiltLabel": "Inclina per guidare il fumo",
+    "tiltNote": "Puoi sempre scorrere sullo schermo per muovere il fumo.",
+    "tiltEnabled": "Inclinazione attiva",
+    "tiltDenied": "Permesso negato; scorri per guidare il fumo",
+    "tiltUnsupported": "Sensore assente; scorri per guidare il fumo",
+    "prefWakeLabel": "Tieni schermo acceso",
+    "howTitle": "Come usare",
+    "howLight": "Scegli **5, 15, 30 o 45 minuti**, poi **scorri il cursore** (o sfiora la punta) per accendere.",
+    "howSmoke": "Inclina il telefono o **trascina sullo schermo** per deviare il fumo. La cenere cade naturalmente.",
+    "howAudio": "Una **campana tibetana** suona dolcemente alla fine. Il silenzioso può attenuare il suono; usa **Ascolta prova**.",
+    "howPrivacy": "**100% offline**, senza risorse esterne. Preferenze salvate solo sul dispositivo.",
+    "errorFallback": "Si è verificato un errore.",
+    "reloadReset": "Reimposta e ricarica",
+    "recoveredNote": "Sessione ripresa"
+  },
+  "ru": {
+    "name": "Русский",
+    "appTitle": "Таймер благовоний",
+    "pageDescription": "Спокойный офлайн-таймер с дымящейся палочкой, падающим пеплом и мягким звуком поющей чаши.",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "moreAppsAria": "Другие приложения TaiOne (в новой вкладке)",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "durationGroup": "Длительность",
+    "minUnit": "{min} мин",
+    "slideToLight": "Потяните, чтобы зажечь",
+    "slideAria": "Потяните вправо, чтобы зажечь палочку",
+    "hintReady": "Проведите по кончику или потяните ползунок",
+    "hintBurningPeek": "Коснитесь экрана, чтобы взглянуть на остаток",
+    "remainingApprox": "Осталось ~{min} мин",
+    "remainingMoment": "Почти догорела",
+    "soundToggle": "Звук поющей чаши",
+    "soundOn": "Чаша включена",
+    "soundOff": "Чаша выключена",
+    "extinguish": "Потушить",
+    "extinguishConfirm": "Нажмите ещё раз, чтобы потушить",
+    "extinguished": "Палочка потушена",
+    "doneTitle": "Благовоние истлело",
+    "doneCountToday": "Сегодня №{n}",
+    "relight": "Зажечь ещё",
+    "shareApp": "Поделиться",
+    "shareText": "Таймер благовоний — тихий офлайн-таймер с дымом и поющей чашей.",
+    "shareCopied": "Ссылка скопирована",
+    "shareFailed": "Не удалось скопировать",
+    "prefsTitle": "Настройки",
+    "prefSoundLabel": "Звук поющей чаши",
+    "testBell": "Проверить звук",
+    "prefShowTimeLabel": "Едва заметно показывать время",
+    "prefTiltLabel": "Наклон направляет дым",
+    "tiltNote": "На любом экране можно провести пальцем по дыму.",
+    "tiltEnabled": "Датчик наклона включён",
+    "tiltDenied": "Доступ отклонён — проведите по экрану",
+    "tiltUnsupported": "Датчик недоступен — проведите по экрану",
+    "prefWakeLabel": "Не гасить экран",
+    "howTitle": "Как пользоваться",
+    "howLight": "Выберите **5, 15, 30 или 45 минут**, затем **потяните ползунок** или проведите по кончику.",
+    "howSmoke": "Наклоняйте телефон или **проводите по экрану**, чтобы направлять дым. Пепел опадает сам.",
+    "howAudio": "В конце звучит мягкая **поющая чаша**. Беззвучный режим может скрыть звук — проверьте кнопкой **Проверить звук**.",
+    "howPrivacy": "**100% офлайн** без внешних ресурсов. Настройки хранятся только на устройстве.",
+    "errorFallback": "Что-то пошло не так.",
+    "reloadReset": "Сбросить и обновить",
+    "recoveredNote": "Сеанс продолжен"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appTitle": "Tütsü zamanlayıcı",
+    "pageDescription": "Süzülen duman, doğal dökülen kül ve yumuşak ses çanağı ile sakin çevrimdışı tütsü zamanlayıcı.",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "moreApps": "TaiOne’ın diğer uygulamaları ↗",
+    "moreAppsAria": "TaiOne’ın diğer uygulamaları (yeni sekmede açılır)",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "durationGroup": "Süre",
+    "minUnit": "{min} dk",
+    "slideToLight": "Yakmak için kaydır",
+    "slideAria": "Tütsüyü yakmak için sağa kaydırın",
+    "hintReady": "Ucu kaydırın veya alttaki çubuğu sürükleyin",
+    "hintBurningPeek": "Kalan süreyi görmek için dokunun",
+    "remainingApprox": "Yaklaşık {min} dk kaldı",
+    "remainingMoment": "Bitmek üzere",
+    "soundToggle": "Ses çanağını aç/kapat",
+    "soundOn": "Çanak açık",
+    "soundOff": "Çanak sessiz",
+    "extinguish": "Söndür",
+    "extinguishConfirm": "Söndürmek için tekrar dokun",
+    "extinguished": "Tütsü söndürüldü",
+    "doneTitle": "Tütsü bitti",
+    "doneCountToday": "Bugün {n}. tütsü",
+    "relight": "Bir tane daha yak",
+    "shareApp": "Paylaş",
+    "shareText": "Tütsü zamanlayıcı — süzülen duman ve sakin ses çanağı ile çevrimdışı dinlenme.",
+    "shareCopied": "Bağlantı kopyalandı",
+    "shareFailed": "Kopyalanamadı",
+    "prefsTitle": "Tercihler",
+    "prefSoundLabel": "Bitiş ses çanağı",
+    "testBell": "Sesi dene",
+    "prefShowTimeLabel": "Kalan süreyi hafif göster",
+    "prefTiltLabel": "Dumanı eğimle yönlendir",
+    "tiltNote": "Her zaman ekranda kaydırarak da dumanı yönlendirebilirsiniz.",
+    "tiltEnabled": "Eğim algılama açık",
+    "tiltDenied": "İzin verilmedi; ekranda kaydırın",
+    "tiltUnsupported": "Sensör yok; ekranda kaydırın",
+    "prefWakeLabel": "Ekranı açık tut",
+    "howTitle": "Nasıl kullanılır",
+    "howLight": "**5, 15, 30 veya 45 dakika** seçin ve yakmak için **çubuğu sağa kaydırın**.",
+    "howSmoke": "Telefonu eğin veya **ekranı sürükleyerek** dumanı yönlendirin. Kül kendiliğinden dökülür.",
+    "howAudio": "Tütsü bitince yumuşak bir **ses çanağı** çalar. Önce **Sesi dene** ile kontrol edebilirsiniz.",
+    "howPrivacy": "**%100 çevrimdışı** çalışır. Ayarlar yalnızca bu cihazda kalır.",
+    "errorFallback": "Bir sorun oluştu.",
+    "reloadReset": "Sıfırla ve yenile",
+    "recoveredNote": "Oturum sürdü"
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "مؤقّت البخور",
+    "pageDescription": "مؤقّت بخور هادئ وبسيط يعمل دون اتصال، مع دخان متصاعد ورماد يتساقط وصوت وعاء تبتّي لطيف.",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "moreApps": "تطبيقات أخرى من TaiOne ↗",
+    "moreAppsAria": "تطبيقات أخرى من TaiOne (تُفتح في علامة تبويب جديدة)",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "durationGroup": "المدة",
+    "minUnit": "{min} د",
+    "slideToLight": "اسحب للإشعال",
+    "slideAria": "اسحب لليمين لإشعال عود البخور",
+    "hintReady": "مرّر فوق الطرف أو اسحب الشريط أدناه",
+    "hintBurningPeek": "المس الشاشة لرؤية الوقت التقريبي المتبقي",
+    "remainingApprox": "نحو {min} دقيقة متبقية",
+    "remainingMoment": "شارف على الانتهاء",
+    "soundToggle": "تبديل صوت الوعاء",
+    "soundOn": "الصوت مُفعّل",
+    "soundOff": "الصوت مكتوم",
+    "extinguish": "إطفاء",
+    "extinguishConfirm": "انقر مرة أخرى للإطفاء",
+    "extinguished": "أُطفئ البخور",
+    "doneTitle": "انتهى عود البخور",
+    "doneCountToday": "العود رقم {n} اليوم",
+    "relight": "إشعال عود آخر",
+    "shareApp": "مشاركة",
+    "shareText": "مؤقّت البخور — لحظة هادئة بدخان لطيف دون توتر الأرقام.",
+    "shareCopied": "تم نسخ الرابط",
+    "shareFailed": "تعذر نسخ الرابط",
+    "prefsTitle": "التفضيلات",
+    "prefSoundLabel": "رنين الوعاء التبتّي",
+    "testBell": "تجربة الصوت",
+    "prefShowTimeLabel": "إظهار الوقت المتبقي بخفوت",
+    "prefTiltLabel": "إمالة الهاتف لتوجيه الدخان",
+    "tiltNote": "يمكنك دائمًا السحب على الشاشة لتوجيه الدخان.",
+    "tiltEnabled": "تم تفعيل مستشعر الإمالة",
+    "tiltDenied": "رُفض الإذن؛ اسحب على الشاشة",
+    "tiltUnsupported": "المستشعر غير متاح؛ اسحب على الشاشة",
+    "prefWakeLabel": "إبقاء الشاشة مضاءة",
+    "howTitle": "طريقة الاستخدام",
+    "howLight": "اختر **5 أو 15 أو 30 أو 45 دقيقة**، ثم **اسحب الشريط** أو مرّر فوق طرف العود للإشعال.",
+    "howSmoke": "أمل الهاتف أو **اسحب على الشاشة** لتوجيه الدخان. ينمو الرماد ويسقط بلطف دون عدّاد مزعج.",
+    "howAudio": "يرنّ **الوعاء التبتّي** بلطف عند الانتهاء. جرّب الصوت مسبقًا عبر **تجربة الصوت**.",
+    "howPrivacy": "يعمل **دون اتصال 100%** وبلا أي موارد خارجية. تبقى الإعدادات على جهازك فقط.",
+    "errorFallback": "حدث خطأ غير متوقع.",
+    "reloadReset": "إعادة الضبط والتحميل",
+    "recoveredNote": "تم استئناف الجلسة"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "धूप टाइमर",
+    "pageDescription": "शांत डार्क थीम वाला ऑफ़लाइन धूपबत्ती टाइमर — बहता धुआँ, गिरती राख और कोमल सिंगिंग बाउल ध्वनि।",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "moreApps": "TaiOne के और ऐप देखें ↗",
+    "moreAppsAria": "TaiOne के और ऐप देखें (नए टैब में खुलता है)",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "durationGroup": "अवधि",
+    "minUnit": "{min} मि",
+    "slideToLight": "जलाने के लिए स्लाइड करें",
+    "slideAria": "धूप जलाने के लिए दाएँ स्लाइड करें",
+    "hintReady": "नोक पर स्वाइप करें या नीचे स्लाइड करें",
+    "hintBurningPeek": "शेष समय देखने के लिए स्क्रीन टैप करें",
+    "remainingApprox": "लगभग {min} मिनट शेष",
+    "remainingMoment": "लगभग समाप्त",
+    "soundToggle": "बाउल ध्वनि बदलें",
+    "soundOn": "ध्वनि चालू",
+    "soundOff": "ध्वनि बंद",
+    "extinguish": "बुझाएँ",
+    "extinguishConfirm": "बुझाने के लिए फिर टैप करें",
+    "extinguished": "धूप बुझा दी गई",
+    "doneTitle": "धूप समाप्त हुई",
+    "doneCountToday": "आज की {n}वीं धूप",
+    "relight": "एक और जलाएँ",
+    "shareApp": "शेयर करें",
+    "shareText": "धूप टाइमर — बिना गिनती के तनाव के, शांत धुएँ और सिंगिंग बाउल ध्वनि के साथ।",
+    "shareCopied": "लिंक कॉपी हुआ",
+    "shareFailed": "कॉपी नहीं हो सका",
+    "prefsTitle": "पसंद",
+    "prefSoundLabel": "सिंगिंग बाउल ध्वनि",
+    "testBell": "ध्वनि सुनें",
+    "prefShowTimeLabel": "हल्का शेष समय दिखाएँ",
+    "prefTiltLabel": "झुकाकर धुएँ की दिशा बदलें",
+    "tiltNote": "स्क्रीन पर स्वाइप करके भी धुआँ मोड़ सकते हैं।",
+    "tiltEnabled": "टिल्ट सेंसर चालू",
+    "tiltDenied": "अनुमति नहीं मिली; स्वाइप करें",
+    "tiltUnsupported": "सेंसर उपलब्ध नहीं; स्वाइप करें",
+    "prefWakeLabel": "स्क्रीन चालू रखें",
+    "howTitle": "कैसे उपयोग करें",
+    "howLight": "**5, 15, 30 या 45 मिनट** चुनें, फिर जलाने के लिए **स्लाइडर दाएँ खींचें**।",
+    "howSmoke": "फ़ोन झुकाएँ या **स्क्रीन पर स्वाइप** कर धुएँ को दिशा दें। राख अपने आप गिरती है।",
+    "howAudio": "समाप्त होने पर धीमी **सिंगिंग बाउल** ध्वनि बजती है। पहले **ध्वनि सुनें** से जाँच लें।",
+    "howPrivacy": "**100% ऑफ़लाइन** काम करता है। सेटिंग्स केवल इसी डिवाइस पर रहती हैं।",
+    "errorFallback": "कुछ गलत हो गया।",
+    "reloadReset": "रीसेट और रीलोड करें",
+    "recoveredNote": "सत्र फिर शुरू हुआ"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appTitle": "ধূপের টাইমার",
+    "pageDescription": "শান্ত ডার্ক অফলাইন ধূপকাঠির টাইমার — মৃদু ধোঁয়া, ঝরা ছাই ও কোমল সিংগিং বোল ধ্বনি।",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "moreApps": "TaiOne-এর আরও অ্যাপ ↗",
+    "moreAppsAria": "TaiOne-এর আরও অ্যাপ (নতুন ট্যাবে খুলবে)",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "durationGroup": "সময়কাল",
+    "minUnit": "{min} মি",
+    "slideToLight": "জ্বালাতে স্লাইড করুন",
+    "slideAria": "ধূপ জ্বালাতে ডানে স্লাইড করুন",
+    "hintReady": "মাথায় সোয়াইপ করুন বা নিচে স্লাইড করুন",
+    "hintBurningPeek": "বাকি সময় দেখতে স্ক্রিনে ট্যাপ করুন",
+    "remainingApprox": "প্রায় {min} মি বাকি",
+    "remainingMoment": "প্রায় শেষ",
+    "soundToggle": "বোলের শব্দ টগল করুন",
+    "soundOn": "শব্দ চালু",
+    "soundOff": "শব্দ বন্ধ",
+    "extinguish": "নেভান",
+    "extinguishConfirm": "নেভাতে আবার ট্যাপ করুন",
+    "extinguished": "ধূপ নেভানো হয়েছে",
+    "doneTitle": "ধূপ শেষ হয়েছে",
+    "doneCountToday": "আজকের {n}তম ধূপ",
+    "relight": "আরেকটি জ্বালান",
+    "shareApp": "শেয়ার",
+    "shareText": "ধূপের টাইমার — সংখ্যার চাপ ছাড়া শান্ত ধোঁয়া ও সিংগিং বোলের সুর।",
+    "shareCopied": "লিঙ্ক কপি হয়েছে",
+    "shareFailed": "কপি করা যায়নি",
+    "prefsTitle": "পছন্দসমূহ",
+    "prefSoundLabel": "সিংগিং বোল শব্দ",
+    "testBell": "শব্দ শুনুন",
+    "prefShowTimeLabel": "বাকি সময় হালকা দেখান",
+    "prefTiltLabel": "কাত করে ধোঁয়ার দিক বদলান",
+    "tiltNote": "স্ক্রিনে সোয়াইপ করেও ধোঁয়া সরাতে পারেন।",
+    "tiltEnabled": "কাত সেন্সর চালু",
+    "tiltDenied": "অনুমতি মেলেনি; সোয়াইপ করুন",
+    "tiltUnsupported": "সেন্সর নেই; সোয়াইপ করুন",
+    "prefWakeLabel": "স্ক্রিন জেগে রাখুন",
+    "howTitle": "ব্যবহারবিধি",
+    "howLight": "**5, 15, 30 বা 45 মিনিট** বেছে নিয়ে জ্বালাতে **স্লাইডারটি ডানে টানুন**।",
+    "howSmoke": "ফোন কাত করুন বা **স্ক্রিনে সোয়াইপ** করে ধোঁয়া ঘোরান। ছাই নিজে থেকেই ঝরে পড়বে।",
+    "howAudio": "শেষে মৃদু **সিংগিং বোল** বাজবে। আগে **শব্দ শুনুন** চেপে দেখে নিন।",
+    "howPrivacy": "**১০০% অফলাইন** ও বাহ্যিক রিসোর্সমুক্ত। সব পছন্দ কেবল এই ডিভাইসেই থাকে।",
+    "errorFallback": "কিছু ভুল হয়েছে।",
+    "reloadReset": "রিসেট ও রিলোড",
+    "recoveredNote": "আগের সেশন ফিরেছে"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appTitle": "Pengatur waktu dupa",
+    "pageDescription": "Pengatur waktu dupa luring yang tenang dengan asap halus, abu alami, dan bunyi mangkuk bernyanyi.",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "moreApps": "Aplikasi TaiOne lainnya ↗",
+    "moreAppsAria": "Aplikasi TaiOne lainnya (buka di tab baru)",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "durationGroup": "Durasi bakar",
+    "minUnit": "{min} mnt",
+    "slideToLight": "Geser untuk menyalakan",
+    "slideAria": "Geser ke kanan untuk menyalakan dupa",
+    "hintReady": "Usap ujung dupa atau geser di bawah",
+    "hintBurningPeek": "Ketuk layar untuk melihat sisa waktu",
+    "remainingApprox": "Tersisa ±{min} mnt",
+    "remainingMoment": "Hampir habis",
+    "soundToggle": "Ubah suara mangkuk",
+    "soundOn": "Suara aktif",
+    "soundOff": "Suara senyap",
+    "extinguish": "Padamkan",
+    "extinguishConfirm": "Ketuk lagi untuk memadamkan",
+    "extinguished": "Dupa dipadamkan",
+    "doneTitle": "Dupa telah habis",
+    "doneCountToday": "Batang ke-{n} hari ini",
+    "relight": "Nyalakan lagi",
+    "shareApp": "Bagikan",
+    "shareText": "Pengatur waktu dupa — tenang tanpa hitungan angka, hanya bara, asap halus, dan denting mangkuk.",
+    "shareCopied": "Tautan disalin",
+    "shareFailed": "Gagal menyalin",
+    "prefsTitle": "Preferensi",
+    "prefSoundLabel": "Bunyi mangkuk bernyanyi",
+    "testBell": "Uji suara",
+    "prefShowTimeLabel": "Tampilkan sisa waktu redup",
+    "prefTiltLabel": "Miringkan untuk arahkan asap",
+    "tiltNote": "Anda juga selalu bisa menggeser layar untuk menggerakkan asap.",
+    "tiltEnabled": "Sensor miring aktif",
+    "tiltDenied": "Izin ditolak; geser layar saja",
+    "tiltUnsupported": "Sensor tidak tersedia; geser layar",
+    "prefWakeLabel": "Biarkan layar menyala",
+    "howTitle": "Cara pakai",
+    "howLight": "Pilih **5, 15, 30, atau 45 menit**, lalu **geser tuas ke kanan** untuk menyalakan.",
+    "howSmoke": "Miringkan ponsel atau **usap layar** untuk mengarahkan asap. Abu jatuh sendiri secara alami.",
+    "howAudio": "**Mangkuk bernyanyi** berbunyi lembut saat selesai. Coba lewat **Uji suara** terlebih dahulu.",
+    "howPrivacy": "**100% luring** tanpa sumber daya luar. Pengaturan tersimpan hanya di perangkat ini.",
+    "errorFallback": "Terjadi kesalahan.",
+    "reloadReset": "Atur ulang & muat ulang",
+    "recoveredNote": "Sesi dilanjutkan"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Hẹn giờ trầm hương",
+    "pageDescription": "Đồng hồ thắp hương ngoại tuyến tối giản với làn khói nhẹ, tàn tro rơi tự nhiên và tiếng chuông xoay.",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "moreAppsAria": "Ứng dụng khác của TaiOne (mở thẻ mới)",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "durationGroup": "Thời lượng",
+    "minUnit": "{min} phút",
+    "slideToLight": "Trượt để thắp hương",
+    "slideAria": "Trượt sang phải để thắp nén hương",
+    "hintReady": "Vuốt qua đầu hương hoặc trượt thanh bên dưới",
+    "hintBurningPeek": "Chạm màn hình để xem thời gian còn lại",
+    "remainingApprox": "Còn khoảng {min} phút",
+    "remainingMoment": "Sắp tàn",
+    "soundToggle": "Bật/tắt chuông xoay",
+    "soundOn": "Chuông đang bật",
+    "soundOff": "Chuông đã tắt",
+    "extinguish": "Tắt hương",
+    "extinguishConfirm": "Chạm lần nữa để tắt",
+    "extinguished": "Đã tắt hương",
+    "doneTitle": "Hương đã tàn",
+    "doneCountToday": "Nén thứ {n} hôm nay",
+    "relight": "Thắp nén khác",
+    "shareApp": "Chia sẻ",
+    "shareText": "Hẹn giờ trầm hương — lắng lòng bên làn khói nhẹ, không áp lực đếm ngược.",
+    "shareCopied": "Đã sao chép liên kết",
+    "shareFailed": "Không thể sao chép",
+    "prefsTitle": "Tùy chọn",
+    "prefSoundLabel": "Âm chuông xoay kết thúc",
+    "testBell": "Nghe thử chuông",
+    "prefShowTimeLabel": "Hiện mờ thời gian còn lại",
+    "prefTiltLabel": "Nghiêng máy để lái khói",
+    "tiltNote": "Bạn luôn có thể vuốt màn hình để thổi làn khói.",
+    "tiltEnabled": "Đã bật cảm biến nghiêng",
+    "tiltDenied": "Từ chối quyền; hãy vuốt màn hình",
+    "tiltUnsupported": "Không có cảm biến; hãy vuốt màn hình",
+    "prefWakeLabel": "Giữ màn hình sáng",
+    "howTitle": "Cách sử dụng",
+    "howLight": "Chọn **5, 15, 30 hoặc 45 phút**, rồi **trượt thanh sang phải** (hoặc vuốt qua đầu hương) để thắp.",
+    "howSmoke": "Nghiêng điện thoại hoặc **vuốt trên màn hình** để đổi hướng khói. Tàn hương tự rơi nhẹ nhàng.",
+    "howAudio": "Tiếng **chuông xoay** dịu nhẹ vang lên khi hương tàn. Hãy thử trước bằng **Nghe thử chuông**.",
+    "howPrivacy": "Chạy **ngoại tuyến 100%**, không tải tài nguyên ngoài. Tùy chọn chỉ lưu trên thiết bị này.",
+    "errorFallback": "Đã xảy ra lỗi.",
+    "reloadReset": "Đặt lại và tải lại",
+    "recoveredNote": "Đã tiếp tục phiên trước"
+  },
+  "th": {
+    "name": "ไทย",
+    "appTitle": "ตัวจับเวลาธูป",
+    "pageDescription": "ตัวจับเวลาธูปแบบออฟไลน์สไตล์มินิมอลโทนมืด พร้อมควันบางลอย เถ้าหล่นตามธรรมชาติ และเสียงขันทิเบต",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "moreApps": "แอปอื่น ๆ ของ TaiOne ↗",
+    "moreAppsAria": "แอปอื่น ๆ ของ TaiOne (เปิดในแท็บใหม่)",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "durationGroup": "ระยะเวลา",
+    "minUnit": "{min} นาที",
+    "slideToLight": "เลื่อนเพื่อจุดธูป",
+    "slideAria": "เลื่อนไปทางขวาเพื่อจุดธูป",
+    "hintReady": "ปัดที่ปลายธูปหรือเลื่อนแถบด้านล่าง",
+    "hintBurningPeek": "แตะหน้าจอเพื่อดูเวลาที่เหลือคร่าว ๆ",
+    "remainingApprox": "เหลือราว {min} นาที",
+    "remainingMoment": "ใกล้หมดดอก",
+    "soundToggle": "เปิด/ปิดเสียงขันทิเบต",
+    "soundOn": "เปิดเสียงขัน",
+    "soundOff": "ปิดเสียงขัน",
+    "extinguish": "ดับธูป",
+    "extinguishConfirm": "แตะอีกครั้งเพื่อดับ",
+    "extinguished": "ดับธูปแล้ว",
+    "doneTitle": "ธูปหมดดอกแล้ว",
+    "doneCountToday": "ดอกที่ {n} ของวันนี้",
+    "relight": "จุดดอกใหม่",
+    "shareApp": "แชร์",
+    "shareText": "ตัวจับเวลาธูป — พักใจเงียบ ๆ กับควันบางและเสียงขันทิเบตโดยไม่กดดันจากตัวเลข",
+    "shareCopied": "คัดลอกลิงก์แล้ว",
+    "shareFailed": "คัดลอกไม่สำเร็จ",
+    "prefsTitle": "การตั้งค่า",
+    "prefSoundLabel": "เสียงขันทิเบตเมื่อจบ",
+    "testBell": "ลองฟังเสียง",
+    "prefShowTimeLabel": "แสดงเวลาที่เหลือจาง ๆ",
+    "prefTiltLabel": "เอียงเครื่องเพื่อบังคับควัน",
+    "tiltNote": "ปัดหน้าจอเพื่อบังคับทิศควันได้ทุกอุปกรณ์",
+    "tiltEnabled": "เปิดเซนเซอร์เอียงแล้ว",
+    "tiltDenied": "ไม่ได้รับอนุญาต โปรดปัดหน้าจอ",
+    "tiltUnsupported": "ไม่พบเซนเซอร์ โปรดปัดหน้าจอ",
+    "prefWakeLabel": "เปิดหน้าจอค้างไว้",
+    "howTitle": "วิธีใช้งาน",
+    "howLight": "เลือก **5, 15, 30 หรือ 45 นาที** แล้ว **เลื่อนแถบไปทางขวา** เพื่อจุดธูป",
+    "howSmoke": "เอียงโทรศัพท์หรือ **ปัดบนหน้าจอ** เพื่อเปลี่ยนทิศควัน เถ้าธูปจะค่อย ๆ หล่นลงเอง",
+    "howAudio": "เมื่อธูปหมดจะมีเสียง **ขันทิเบต** แผ่วเบา ลองกด **ลองฟังเสียง** เพื่อเช็กก่อนได้",
+    "howPrivacy": "ทำงาน **ออฟไลน์ 100%** ไม่มีทรัพยากรภายนอก การตั้งค่าเก็บไว้เฉพาะบนเครื่องนี้",
+    "errorFallback": "เกิดข้อผิดพลาด",
+    "reloadReset": "รีเซ็ตและโหลดใหม่",
+    "recoveredNote": "ดำเนินการต่อจากครั้งก่อน"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// --- Pure simulation helpers (also importable/testable from tools/verify.mjs) ---
+const INCENSE_DURATIONS = [5, 15, 30, 45];
+const STORAGE_KEY = 'incense-timer.state.v1';
+const LANG_KEY = 'incense-timer.language';
+const SHARE_URL = 'https://peterkuo.github.io/incense-timer/';
+const SCHEMA_VERSION = 1;
+const BETA_LABEL = 'Beta';
+
+function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function todayKey(nowMs = Date.now()) {
+  const d = new Date(nowMs);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function ashThresholdForMinutes(minutes) {
+  // Shorter sessions still exhibit graceful ash falls; longer sticks stay slower & organic.
+  if (minutes <= 5) return 0.24;
+  if (minutes <= 15) return 0.16;
+  if (minutes <= 30) return 0.125;
+  return 0.11;
+}
+
+function computeBurnProgress(startedAtMs, durationMs, nowMs) {
+  if (!Number.isFinite(startedAtMs) || !Number.isFinite(durationMs) || durationMs <= 0) return 0;
+  return clamp((nowMs - startedAtMs) / durationMs, 0, 1);
+}
+
+function computeRemainingMs(startedAtMs, durationMs, nowMs) {
+  if (!Number.isFinite(startedAtMs) || !Number.isFinite(durationMs) || durationMs <= 0) return 0;
+  return Math.max(0, startedAtMs + durationMs - nowMs);
+}
+
+function shouldDropAsh(ashFraction, threshold, hasFallenRecently = false) {
+  if (hasFallenRecently) return false;
+  return ashFraction >= threshold;
+}
+
+function defaultState() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    phase: 'ready', // 'ready' | 'burning' | 'done'
+    minutes: 15,
+    startedAtMs: null,
+    soundEnabled: true,
+    showTime: false,
+    tiltEnabled: false,
+    keepAwake: true,
+    todayDate: todayKey(),
+    todayCount: 0,
+    totalCount: 0
+  };
+}
+
+function sanitizeState(raw) {
+  const base = defaultState();
+  if (!raw || typeof raw !== 'object') return base;
+  const minutes = INCENSE_DURATIONS.includes(Number(raw.minutes)) ? Number(raw.minutes) : base.minutes;
+  const today = todayKey();
+  const sameDay = raw.todayDate === today;
+  const phase = (raw.phase === 'burning' && Number.isFinite(raw.startedAtMs) && raw.startedAtMs > 0)
+    ? 'burning'
+    : 'ready';
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    phase,
+    minutes,
+    startedAtMs: phase === 'burning' ? Number(raw.startedAtMs) : null,
+    soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : base.soundEnabled,
+    showTime: typeof raw.showTime === 'boolean' ? raw.showTime : base.showTime,
+    tiltEnabled: typeof raw.tiltEnabled === 'boolean' ? raw.tiltEnabled : base.tiltEnabled,
+    keepAwake: typeof raw.keepAwake === 'boolean' ? raw.keepAwake : base.keepAwake,
+    todayDate: today,
+    todayCount: sameDay && Number.isInteger(raw.todayCount) && raw.todayCount >= 0 ? raw.todayCount : 0,
+    totalCount: Number.isInteger(raw.totalCount) && raw.totalCount >= 0 ? raw.totalCount : 0
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    INCENSE_DURATIONS,
+    ashThresholdForMinutes,
+    computeBurnProgress,
+    computeRemainingMs,
+    shouldDropAsh,
+    defaultState,
+    sanitizeState
+  };
+}
+
+// --- Browser application runtime ---
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  const el = id => document.getElementById(id);
+
+  // Safe browser storage wrappers (prevents Safari private-mode/quota white screen)
+  function readStorage(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function writeStorage(key, value) {
+    try { localStorage.setItem(key, value); } catch {}
+  }
+  function removeStorage(key) {
+    try { localStorage.removeItem(key); } catch {}
+  }
+
+  function loadState() {
+    const raw = readStorage(STORAGE_KEY);
+    if (!raw) return defaultState();
+    try {
+      return sanitizeState(JSON.parse(raw));
+    } catch {
+      removeStorage(STORAGE_KEY);
+      return defaultState();
+    }
+  }
+
+  function saveState() {
+    state.todayDate = todayKey();
+    try {
+      writeStorage(STORAGE_KEY, JSON.stringify(state));
+    } catch {}
+  }
+
+  // Global error escape hatch
+  const errorBanner = el('errorBanner');
+  function showFatalNotice(err) {
+    try {
+      if (errorBanner) errorBanner.hidden = false;
+      console.error('incense-timer runtime error:', err);
+    } catch {}
+  }
+  window.addEventListener('error', event => {
+    if (event?.error || event?.message) showFatalNotice(event.error || event.message);
+  });
+  window.addEventListener('unhandledrejection', event => {
+    if (event?.reason) showFatalNotice(event.reason);
+  });
+
+  // Expose live state for site.js update guard
+  const state = loadState();
+  window.incenseState = state;
+
+  // --- Language & R034 safe bold formatting ---
+  const languageSelect = el('language');
+  const helpDialog = el('helpDialog');
+  let langChoice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  if (!langChoice) langChoice = matchLanguage(readStorage(LANG_KEY));
+
+  languageSelect.add(new Option('', 'auto'));
+  for (const [code, dict] of Object.entries(messages)) {
+    languageSelect.add(new Option(dict.name, code));
+  }
+
+  function currentLang() {
+    return langChoice || detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function t(key, vars) {
+    const dict = messages[currentLang()] || messages.en;
+    let text = dict[key] ?? messages.en[key] ?? key;
+    if (vars) {
+      for (const [k, v] of Object.entries(vars)) {
+        text = text.replaceAll(`{${k}}`, String(v));
+      }
+    }
+    return text;
+  }
+
+  function setFormattedText(node, rawText) {
+    node.textContent = '';
+    const parts = String(rawText).split(/\*\*([^*]+)\*\*/g);
+    for (let i = 0; i < parts.length; i++) {
+      if (!parts[i]) continue;
+      if (i % 2 === 1) {
+        const strong = document.createElement('strong');
+        strong.textContent = parts[i];
+        node.appendChild(strong);
+      } else {
+        node.appendChild(document.createTextNode(parts[i]));
+      }
+    }
+  }
+
+  const versionText = (typeof RELEASE === 'string' ? RELEASE : 'v001') + ' · ' + BETA_LABEL;
+  el('version').textContent = versionText;
+  const activeVersionEl = el('activeVersion');
+  if (activeVersionEl) activeVersionEl.textContent = typeof RELEASE === 'string' ? RELEASE : 'v001';
+
+  const durationButtons = [...document.querySelectorAll('.dur-btn')];
+
+  function refreshDynamicLabels() {
+    const title = t('appTitle');
+    document.title = title;
+    el('appTitle').textContent = title;
+    const appleTitleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (appleTitleMeta) appleTitleMeta.setAttribute('content', title);
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) descMeta.setAttribute('content', `${title} — ${t('pageDescription')}`);
+
+    for (const btn of durationButtons) {
+      const m = Number(btn.dataset.minutes);
+      btn.textContent = t('minUnit', { min: m });
+      btn.setAttribute('aria-checked', String(m === state.minutes));
+      btn.classList.toggle('active', m === state.minutes);
+    }
+
+    el('durationGroup').setAttribute('aria-label', t('durationGroup'));
+    el('igniteTrack').setAttribute('aria-label', t('slideAria'));
+    el('soundToggle').setAttribute('aria-label', t('soundToggle'));
+    el('soundToggle').setAttribute('aria-pressed', String(state.soundEnabled));
+    el('soundIconOn').toggleAttribute('hidden', !state.soundEnabled);
+    el('soundIconOff').toggleAttribute('hidden', state.soundEnabled);
+    el('moreApps')?.setAttribute('aria-label', t('moreAppsAria'));
+
+    if (extinguishArmed) {
+      el('extinguish').textContent = t('extinguishConfirm');
+    } else {
+      el('extinguish').textContent = t('extinguish');
+    }
+
+    if (state.phase === 'done') {
+      el('doneCount').textContent = state.todayCount > 0 ? t('doneCountToday', { n: state.todayCount }) : '';
+    }
+
+    updateEmberHint();
+    updateTimePeekText();
+  }
+
+  function translate() {
+    const code = currentLang();
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    languageSelect.options[0].textContent = t('auto');
+    languageSelect.value = langChoice || 'auto';
+    for (const id of ['language', 'help', 'close']) {
+      el(id)?.setAttribute('aria-label', t(id));
+    }
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      const val = t(key);
+      if (val.includes('**')) setFormattedText(node, val);
+      else node.textContent = val;
+    }
+    refreshDynamicLabels();
+  }
+
+  languageSelect.onchange = () => {
+    langChoice = matchLanguage(languageSelect.value);
+    if (langChoice) writeStorage(LANG_KEY, langChoice);
+    else removeStorage(LANG_KEY);
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => {
+    if (!langChoice) translate();
+  });
+
+  // --- Toast feedback (zero layout shift, auto-fades in ~1.8s) ---
+  const toastEl = el('statusToast');
+  let toastTimer = null;
+  function showToast(text, duration = 1850) {
+    if (!toastEl) return;
+    toastEl.textContent = text;
+    toastEl.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('visible'), duration);
+  }
+
+  // --- Screen Wake Lock (strictly NO silent audio keep-alive) ---
+  let wakeLock = null;
+  async function requestWakeLock() {
+    if (!state.keepAwake || state.phase !== 'burning' || document.hidden) return;
+    if (!('wakeLock' in navigator) || wakeLock) return;
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } catch {
+      wakeLock = null;
+    }
+  }
+  async function releaseWakeLock() {
+    if (!wakeLock) return;
+    const ref = wakeLock;
+    wakeLock = null;
+    try { await ref.release(); } catch {}
+  }
+
+  // --- Pure Web Audio synthesizer (match strike + singing bowl, zero silent loops) ---
+  let audioCtx = null;
+  let audioSuspendTimer = null;
+
+  function ensureAudioCtx() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function scheduleAudioSuspend(delayMs) {
+    clearTimeout(audioSuspendTimer);
+    audioSuspendTimer = setTimeout(() => {
+      if (audioCtx && audioCtx.state === 'running') {
+        audioCtx.suspend().catch(() => {});
+      }
+    }, delayMs);
+  }
+
+  function closeAudioCtx() {
+    clearTimeout(audioSuspendTimer);
+    if (audioCtx) {
+      const ctx = audioCtx;
+      audioCtx = null;
+      ctx.close().catch(() => {});
+    }
+  }
+
+  function playIgniteSoftSound() {
+    if (!state.soundEnabled) return;
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const dur = 0.28;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+      }
+      const noiseNode = ctx.createBufferSource();
+      noiseNode.buffer = buf;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1600, now);
+      filter.frequency.exponentialRampToValueAtTime(620, now + dur);
+      filter.Q.value = 1.4;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.055, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      noiseNode.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noiseNode.start(now);
+      noiseNode.stop(now + dur + 0.02);
+      scheduleAudioSuspend(1200);
+    } catch {}
+  }
+
+  function playSingingBowl(force = false) {
+    if (!force && !state.soundEnabled) return;
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.linearRampToValueAtTime(0.14, now + 0.14);
+      master.gain.exponentialRampToValueAtTime(0.0001, now + 9.2);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1950, now);
+      lp.frequency.exponentialRampToValueAtTime(640, now + 8.5);
+
+      master.connect(lp);
+      lp.connect(ctx.destination);
+
+      // Authentic hand-hammered bronze bowl partial ratios with slight warm beating
+      const partials = [
+        { freq: 174.0, amp: 0.56, decay: 9.0 },
+        { freq: 174.85, amp: 0.34, decay: 8.4 },
+        { freq: 471.5, amp: 0.22, decay: 6.2 },
+        { freq: 472.9, amp: 0.12, decay: 5.5 },
+        { freq: 901.0, amp: 0.08, decay: 3.8 }
+      ];
+
+      for (const p of partials) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(p.freq, now);
+        const pg = ctx.createGain();
+        pg.gain.setValueAtTime(0.0001, now);
+        pg.gain.linearRampToValueAtTime(p.amp, now + 0.06);
+        pg.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+        osc.connect(pg);
+        pg.connect(master);
+        osc.start(now);
+        osc.stop(now + p.decay + 0.15);
+      }
+
+      scheduleAudioSuspend(9800);
+    } catch {}
+  }
+
+  // --- Lightweight Canvas Smoke, Ember & Falling Ash Engine ---
+  const canvas = el('incenseCanvas');
+  const ctx = canvas.getContext('2d');
+  const reducedMotionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+  let reducedMotion = reducedMotionQuery.matches;
+  reducedMotionQuery.addEventListener?.('change', e => { reducedMotion = e.matches; });
+
+  // Pre-render one soft radial smoke puff offscreen (zero per-frame gradient allocation!)
+  const puffSize = 72;
+  const puffCanvas = document.createElement('canvas');
+  puffCanvas.width = puffSize;
+  puffCanvas.height = puffSize;
+  const pCtx = puffCanvas.getContext('2d');
+  const pGrad = pCtx.createRadialGradient(puffSize / 2, puffSize / 2, 1, puffSize / 2, puffSize / 2, puffSize / 2);
+  pGrad.addColorStop(0.0, 'rgba(232, 226, 214, 0.36)');
+  pGrad.addColorStop(0.32, 'rgba(214, 208, 198, 0.20)');
+  pGrad.addColorStop(0.68, 'rgba(182, 178, 170, 0.07)');
+  pGrad.addColorStop(1.0, 'rgba(160, 156, 150, 0.0)');
+  pCtx.fillStyle = pGrad;
+  pCtx.fillRect(0, 0, puffSize, puffSize);
+
+  // Subtle paper grain tile (pre-baked once)
+  const grainCanvas = document.createElement('canvas');
+  grainCanvas.width = 128;
+  grainCanvas.height = 128;
+  const gCtx = grainCanvas.getContext('2d');
+  const grainImg = gCtx.createImageData(128, 128);
+  for (let i = 0; i < grainImg.data.length; i += 4) {
+    const v = 225 + Math.floor(Math.random() * 26);
+    grainImg.data[i] = v;
+    grainImg.data[i + 1] = v - 6;
+    grainImg.data[i + 2] = v - 14;
+    grainImg.data[i + 3] = 5;
+  }
+  gCtx.putImageData(grainImg, 0, 0);
+  let grainPattern = null;
+
+  const MAX_SMOKE = 128;
+  const smokeParticles = [];
+  const laminarNodes = []; // Connected fine silky thread rising straight from the ember
+  const fallingAsh = [];
+  const sparks = [];
+  const dustPuffs = [];
+  const fallenAshPiles = []; // Accumulated ash chips resting on the censer mound
+
+  let viewW = 1, viewH = 1, dpr = 1;
+  let rafId = null;
+  let lastFrameMs = 0;
+  let simTime = 0;
+
+  // Smoke steering: tilt + pointer gust + ember brightness boost
+  let targetTiltWind = 0;
+  let smoothTiltWind = 0;
+  let gustVelX = 0;
+  let gustVelY = 0;
+  let emberFlare = 0;
+
+  // Ash tracking relative to burn progress
+  let burnProgress = 0;
+  let ashBaseProgress = 0; // Progress at which the current unfallen ash column started
+  let ashLeanSeed = 1;
+  let lastAshDropTime = 0;
+  let smokeSpawnAccum = 0;
+  let laminarAccum = 0;
+  let peekTimer = null;
+  let peekVisible = false;
+  let extinguishArmed = false;
+  let extinguishTimer = null;
+  let awakeTimer = null;
+
+  function resizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = Math.max(1, window.innerWidth);
+    viewH = Math.max(1, window.innerHeight);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    canvas.style.width = viewW + 'px';
+    canvas.style.height = viewH + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!grainPattern) grainPattern = ctx.createPattern(grainCanvas, 'repeat');
+  }
+
+  function geometry() {
+    const isLandscapeShort = viewH <= 500 && viewW > viewH;
+    const cx = viewW * 0.5;
+    const bottomReserve = isLandscapeShort ? 74 : (state.phase === 'ready' ? 148 : 112);
+    const bowlW = clamp(Math.min(viewW * 0.34, viewH * 0.24), 96, 178);
+    const bowlH = bowlW * 0.43;
+    const bowlRimY = viewH - bottomReserve - bowlH;
+    const moundTopY = bowlRimY - bowlH * 0.14;
+    const maxStickH = clamp(bowlRimY - (isLandscapeShort ? 82 : 178), 110, Math.min(viewH * 0.46, 360));
+    const stickW = clamp(bowlW * 0.036, 4.2, 6.2);
+    const ashLen = state.phase === 'burning'
+      ? Math.max(0, (burnProgress - ashBaseProgress) * maxStickH)
+      : (state.phase === 'done' ? maxStickH * 0.04 : 0);
+    const stickH = state.phase === 'ready'
+      ? maxStickH
+      : state.phase === 'done'
+        ? 0
+        : Math.max(0, maxStickH * (1 - burnProgress));
+    const emberY = moundTopY - stickH;
+    return { cx, bowlW, bowlH, bowlRimY, moundTopY, maxStickH, stickW, stickH, ashLen, emberY, isLandscapeShort };
+  }
+
+  function spawnIgnitionSparks(x, y) {
+    const count = reducedMotion ? 6 : 18;
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.9;
+      const spd = 28 + Math.random() * 82;
+      sparks.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 12,
+        life: 0,
+        maxLife: 0.35 + Math.random() * 0.48,
+        r: 1.0 + Math.random() * 1.6
+      });
+    }
+    emberFlare = 1.0;
+  }
+
+  function spawnSmokePuff(x, y, faint = false) {
+    const limit = reducedMotion ? 28 : MAX_SMOKE;
+    if (smokeParticles.length >= limit) smokeParticles.shift();
+    smokeParticles.push({
+      x: x + (Math.random() - 0.5) * 2.2,
+      y,
+      vx: (Math.random() - 0.5) * 5 + smoothTiltWind * 14,
+      vy: -(24 + Math.random() * 18),
+      size: 6 + Math.random() * 5,
+      grow: 18 + Math.random() * 16,
+      life: 0,
+      maxLife: faint ? (2.6 + Math.random() * 1.8) : (5.4 + Math.random() * 3.8),
+      phase: Math.random() * Math.PI * 2,
+      freq: 0.7 + Math.random() * 0.85,
+      alpha: faint ? (0.16 + Math.random() * 0.1) : (0.28 + Math.random() * 0.18),
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.35
+    });
+  }
+
+  function spawnLaminarNode(x, y) {
+    laminarNodes.push({
+      x, y,
+      vx: smoothTiltWind * 10,
+      vy: -34,
+      life: 0,
+      maxLife: 2.35,
+      phase: Math.random() * Math.PI * 2
+    });
+    if (laminarNodes.length > 34) laminarNodes.shift();
+  }
+
+  function triggerAshDrop(g) {
+    const len = clamp(g.ashLen, 14, g.maxStickH * 0.24);
+    const leanDir = ashLeanSeed;
+    fallingAsh.push({
+      x: g.cx + leanDir * len * 0.14,
+      y: g.emberY - len * 0.52,
+      vx: leanDir * (14 + Math.random() * 10) + smoothTiltWind * 18,
+      vy: 14,
+      angle: leanDir * 0.24,
+      vAngle: leanDir * (1.2 + Math.random() * 1.2),
+      len: len * 0.92,
+      width: g.stickW * 0.92,
+      landY: g.moundTopY + (Math.random() - 0.3) * 4
+    });
+    ashBaseProgress = Math.max(ashBaseProgress, burnProgress - 0.015);
+    ashLeanSeed = (Math.random() < 0.5 ? -1 : 1) * (0.65 + Math.random() * 0.55);
+    lastAshDropTime = simTime;
+  }
+
+  function spawnDustPuff(x, y, count = 6) {
+    for (let i = 0; i < count; i++) {
+      dustPuffs.push({
+        x: x + (Math.random() - 0.5) * 8,
+        y,
+        vx: (Math.random() - 0.5) * 24,
+        vy: -(8 + Math.random() * 14),
+        life: 0,
+        maxLife: 0.75 + Math.random() * 0.5,
+        r: 1.5 + Math.random() * 2.5
+      });
+    }
+  }
+
+  function stepSimulation(dt) {
+    simTime += dt;
+    const durationMs = state.minutes * 60_000;
+    const g = geometry();
+
+    // Smooth steering and gust decay
+    const windBlend = 1 - Math.exp(-dt * 2.8);
+    smoothTiltWind += (targetTiltWind - smoothTiltWind) * windBlend;
+    const gustDecay = Math.exp(-dt * 2.4);
+    gustVelX *= gustDecay;
+    gustVelY *= gustDecay;
+    emberFlare = Math.max(0, emberFlare - dt * 0.85);
+
+    if (state.phase === 'burning') {
+      const nowMs = Date.now();
+      burnProgress = computeBurnProgress(state.startedAtMs, durationMs, nowMs);
+
+      // Update ember brightness flare from breeze
+      const breeze = Math.min(1, Math.abs(gustVelX) / 140 + Math.abs(smoothTiltWind) * 0.35);
+      if (breeze > 0.18) emberFlare = Math.max(emberFlare, breeze * 0.55);
+
+      // Natural ash column growth and fall
+      const threshold = ashThresholdForMinutes(state.minutes);
+      const ashFraction = burnProgress - ashBaseProgress;
+      if (shouldDropAsh(ashFraction, threshold, simTime - lastAshDropTime < 4.5) && burnProgress < 0.96) {
+        triggerAshDrop(g);
+      }
+
+      // Emit laminar fine smoke ribbon & wispy particles
+      const puffRate = reducedMotion ? 0.24 : 0.068;
+      smokeSpawnAccum += dt;
+      while (smokeSpawnAccum >= puffRate) {
+        smokeSpawnAccum -= puffRate;
+        spawnSmokePuff(g.cx, g.emberY - 3, false);
+      }
+      if (!reducedMotion) {
+        laminarAccum += dt;
+        while (laminarAccum >= 0.075) {
+          laminarAccum -= 0.075;
+          spawnLaminarNode(g.cx, g.emberY - 2);
+        }
+      }
+
+      // Update faint remaining time text once per second while peeking/enabled
+      if (state.showTime || peekVisible) {
+        updateTimePeekText();
+      }
+
+      // Finish incense cleanly when duration elapses
+      if (burnProgress >= 1) {
+        finishIncense(false);
+      }
+    }
+
+    // Update laminar ribbon nodes
+    for (let i = laminarNodes.length - 1; i >= 0; i--) {
+      const n = laminarNodes[i];
+      n.life += dt;
+      if (n.life >= n.maxLife) {
+        laminarNodes.splice(i, 1);
+        continue;
+      }
+      const p = n.life / n.maxLife;
+      const sway = Math.sin(simTime * 1.45 + n.phase + p * 3.4) * (10 + p * 26);
+      const wind = (smoothTiltWind * 52 + gustVelX * (0.3 + p * 0.7));
+      n.vx += (sway + wind - n.vx) * Math.min(1, dt * 2.5);
+      n.vy += (-36 - p * 12 + gustVelY * 0.25 - n.vy) * Math.min(1, dt * 2.0);
+      n.x += n.vx * dt;
+      n.y += n.vy * dt;
+    }
+
+    // Update smoke puff particles
+    for (let i = smokeParticles.length - 1; i >= 0; i--) {
+      const s = smokeParticles[i];
+      s.life += dt;
+      if (s.life >= s.maxLife) {
+        smokeParticles.splice(i, 1);
+        continue;
+      }
+      const p = s.life / s.maxLife;
+      const curl = Math.sin(simTime * s.freq + s.phase + p * 4.2) * (16 + p * 34);
+      const breeze = smoothTiltWind * (45 + p * 95) + gustVelX * (0.28 + p * 0.95);
+      s.vx += (curl + breeze - s.vx) * Math.min(1, dt * 1.65);
+      s.vy += (-(26 + p * 24) + gustVelY * 0.35 - s.vy) * Math.min(1, dt * 1.6);
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.size += s.grow * dt;
+      s.rot += s.vRot * dt;
+    }
+
+    // Update falling ash segments
+    for (let i = fallingAsh.length - 1; i >= 0; i--) {
+      const a = fallingAsh[i];
+      a.vy += 98 * dt;
+      a.vx += (smoothTiltWind * 22 + gustVelX * 0.2 - a.vx) * Math.min(1, dt * 2);
+      a.x += a.vx * dt;
+      a.y += a.vy * dt;
+      a.angle += a.vAngle * dt;
+      if (a.y >= a.landY) {
+        spawnDustPuff(a.x, a.landY, reducedMotion ? 2 : 6);
+        fallenAshPiles.push({
+          dx: clamp(a.x - g.cx, -g.bowlW * 0.34, g.bowlW * 0.34),
+          dy: Math.random() * 5,
+          len: clamp(a.len * 0.42, 6, 16),
+          ang: (Math.random() - 0.5) * 0.55
+        });
+        if (fallenAshPiles.length > 18) fallenAshPiles.shift();
+        fallingAsh.splice(i, 1);
+      }
+    }
+
+    // Update sparks
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.life += dt;
+      if (sp.life >= sp.maxLife) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      sp.vy += 120 * dt;
+      sp.vx *= 0.97;
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+    }
+
+    // Update ash dust puffs
+    for (let i = dustPuffs.length - 1; i >= 0; i--) {
+      const d = dustPuffs[i];
+      d.life += dt;
+      if (d.life >= d.maxLife) {
+        dustPuffs.splice(i, 1);
+        continue;
+      }
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.vx *= 0.94;
+      d.vy += 18 * dt;
+    }
+  }
+
+  function drawScene() {
+    const g = geometry();
+
+    // 1. Deep charcoal paper backdrop with seamless warm ember halo (zero banding)
+    ctx.fillStyle = '#110f0d';
+    ctx.fillRect(0, 0, viewW, viewH);
+    const vignette = ctx.createRadialGradient(g.cx, viewH * 0.48, 20, g.cx, viewH * 0.5, Math.max(viewW, viewH) * 0.72);
+    vignette.addColorStop(0, 'rgba(32, 26, 22, 0.45)');
+    vignette.addColorStop(1, 'rgba(10, 9, 8, 0.65)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    if (state.phase === 'burning') {
+      const pulse = reducedMotion ? 0 : (Math.sin(simTime * 1.15) * 0.015 + Math.sin(simTime * 2.9) * 0.008);
+      const glow = 0.095 + pulse + emberFlare * 0.055;
+      const ambR = clamp(Math.min(viewW, viewH) * 0.52, 180, 420);
+      const amb = ctx.createRadialGradient(g.cx, g.emberY, 4, g.cx, g.emberY, ambR);
+      amb.addColorStop(0, `rgba(216, 102, 54, ${glow.toFixed(3)})`);
+      amb.addColorStop(0.32, `rgba(170, 78, 42, ${(glow * 0.34).toFixed(3)})`);
+      amb.addColorStop(0.68, `rgba(120, 56, 32, ${(glow * 0.08).toFixed(3)})`);
+      amb.addColorStop(1, 'rgba(17, 15, 13, 0)');
+      ctx.fillStyle = amb;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
+
+    // Subtle paper grain texture
+    if (grainPattern) {
+      ctx.fillStyle = grainPattern;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
+
+    // Minimal horizon grounding shadow below censer
+    const shadowGrad = ctx.createRadialGradient(
+      g.cx, g.bowlRimY + g.bowlH * 0.98, 4,
+      g.cx, g.bowlRimY + g.bowlH * 0.98, g.bowlW * 0.85
+    );
+    shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
+    shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = shadowGrad;
+    ctx.beginPath();
+    ctx.ellipse(g.cx, g.bowlRimY + g.bowlH * 0.98, g.bowlW * 0.85, g.bowlH * 0.24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Smoke layer (soft particle puffs + silky laminar inner ribbon)
+    for (let i = 0; i < smokeParticles.length; i++) {
+      const s = smokeParticles[i];
+      const p = s.life / s.maxLife;
+      const fadeIn = Math.min(1, p / 0.14);
+      const fadeOut = Math.pow(Math.max(0, 1 - p), 1.45);
+      const alpha = s.alpha * fadeIn * fadeOut;
+      if (alpha <= 0.004) continue;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rot);
+      const half = s.size * 0.5;
+      ctx.drawImage(puffCanvas, -half, -half, s.size, s.size);
+      ctx.restore();
+    }
+
+    if (laminarNodes.length >= 3) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.beginPath();
+        ctx.moveTo(laminarNodes[0].x, laminarNodes[0].y);
+        for (let i = 1; i < laminarNodes.length - 1; i++) {
+          const mx = (laminarNodes[i].x + laminarNodes[i + 1].x) * 0.5;
+          const my = (laminarNodes[i].y + laminarNodes[i + 1].y) * 0.5;
+          ctx.quadraticCurveTo(laminarNodes[i].x, laminarNodes[i].y, mx, my);
+        }
+        if (pass === 0) {
+          ctx.strokeStyle = 'rgba(222, 216, 206, 0.13)';
+          ctx.lineWidth = 5.4;
+        } else {
+          ctx.strokeStyle = 'rgba(240, 234, 224, 0.28)';
+          ctx.lineWidth = 1.75;
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 3. Soft ready-state swipe guide arc near the incense tip
+    if (state.phase === 'ready') {
+      const tipY = g.moundTopY - g.maxStickH;
+      const pulse = reducedMotion ? 0.25 : 0.18 + Math.sin(simTime * 1.9) * 0.08;
+      ctx.save();
+      ctx.strokeStyle = `rgba(216, 134, 88, ${pulse.toFixed(3)})`;
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(g.cx - 48, tipY - 8);
+      ctx.quadraticCurveTo(g.cx, tipY - 22, g.cx + 48, tipY - 8);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4. Unburnt wooden incense stick
+    if (g.stickH > 0.5) {
+      const x = g.cx - g.stickW * 0.5;
+      const stickGrad = ctx.createLinearGradient(x, 0, x + g.stickW, 0);
+      stickGrad.addColorStop(0, '#6c4f37');
+      stickGrad.addColorStop(0.38, '#b48d66');
+      stickGrad.addColorStop(0.75, '#8c694a');
+      stickGrad.addColorStop(1, '#583f2b');
+      ctx.fillStyle = stickGrad;
+      ctx.beginPath();
+      ctx.roundRect(x, g.emberY, g.stickW, g.stickH + 6, [2, 2, 0, 0]);
+      ctx.fill();
+    }
+
+    // 5. Delicate growing ash column (slightly curved)
+    if (state.phase === 'burning' && g.ashLen > 2) {
+      const lean = ashLeanSeed * g.ashLen * 0.24 + smoothTiltWind * g.ashLen * 0.12;
+      const topX = g.cx + lean;
+      const topY = g.emberY - g.ashLen;
+      ctx.save();
+      ctx.strokeStyle = '#aba397';
+      ctx.lineWidth = g.stickW * 0.92;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(g.cx, g.emberY);
+      ctx.quadraticCurveTo(g.cx + lean * 0.28, g.emberY - g.ashLen * 0.5, topX, topY);
+      ctx.stroke();
+      // Crisp micro highlight along left edge of ash
+      ctx.strokeStyle = 'rgba(232, 226, 214, 0.26)';
+      ctx.lineWidth = Math.max(1, g.stickW * 0.26);
+      ctx.beginPath();
+      ctx.moveTo(g.cx - g.stickW * 0.22, g.emberY - 2);
+      ctx.quadraticCurveTo(g.cx + lean * 0.28 - g.stickW * 0.22, g.emberY - g.ashLen * 0.5, topX - g.stickW * 0.18, topY);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 6. Breathing vermilion ember tip
+    if (state.phase === 'burning') {
+      const breath = reducedMotion
+        ? 0.78
+        : clamp(0.68 + Math.sin(simTime * 1.45) * 0.18 + Math.sin(simTime * 3.7) * 0.08 + emberFlare * 0.35, 0.45, 1.2);
+      const rHalo = (22 + emberFlare * 10) * breath;
+      const halo = ctx.createRadialGradient(g.cx, g.emberY, 0.5, g.cx, g.emberY, rHalo);
+      halo.addColorStop(0, `rgba(255, 148, 84, ${(0.55 * Math.min(1, breath)).toFixed(3)})`);
+      halo.addColorStop(0.4, `rgba(216, 86, 44, ${(0.22 * Math.min(1, breath)).toFixed(3)})`);
+      halo.addColorStop(1, 'rgba(216, 86, 44, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(g.cx, g.emberY, rHalo, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Solid glowing ember band
+      ctx.fillStyle = `rgb(${Math.round(clamp(224 + emberFlare * 30, 190, 255))}, ${Math.round(clamp(78 + breath * 36, 68, 156))}, 44)`;
+      ctx.beginPath();
+      ctx.ellipse(g.cx, g.emberY, g.stickW * 0.58, g.stickW * 0.62, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tiny hot incandescent core
+      ctx.fillStyle = `rgba(255, 224, 168, ${(0.55 + Math.min(0.42, emberFlare * 0.35)).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(g.cx, g.emberY + 0.3, g.stickW * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (state.phase === 'done') {
+      // Faint dying stub in censer ash
+      ctx.fillStyle = '#5c554d';
+      ctx.beginPath();
+      ctx.roundRect(g.cx - g.stickW * 0.5, g.moundTopY - 4, g.stickW, 6, 2);
+      ctx.fill();
+    }
+
+    // 7. Falling ash segments & sparks & dust
+    for (const a of fallingAsh) {
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(a.angle);
+      ctx.fillStyle = '#9e978c';
+      ctx.beginPath();
+      ctx.roundRect(-a.width * 0.5, -a.len * 0.5, a.width, a.len, 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (const sp of sparks) {
+      const a = 1 - sp.life / sp.maxLife;
+      ctx.fillStyle = `rgba(255, 184, 110, ${(a * 0.9).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.r * a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const d of dustPuffs) {
+      const a = (1 - d.life / d.maxLife) * 0.28;
+      ctx.fillStyle = `rgba(182, 175, 165, ${a.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r + d.life * 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 8. Soft ash mound inside the censer
+    const moundHalf = g.bowlW * 0.43;
+    const moundGrad = ctx.createRadialGradient(
+      g.cx - moundHalf * 0.16, g.moundTopY - 2, 4,
+      g.cx, g.bowlRimY + 6, moundHalf * 1.1
+    );
+    moundGrad.addColorStop(0, '#a39b90');
+    moundGrad.addColorStop(0.6, '#766f66');
+    moundGrad.addColorStop(1, '#4b4640');
+    ctx.fillStyle = moundGrad;
+    ctx.beginPath();
+    ctx.moveTo(g.cx - moundHalf, g.bowlRimY + 2);
+    ctx.quadraticCurveTo(g.cx, g.moundTopY - g.bowlH * 0.14, g.cx + moundHalf, g.bowlRimY + 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Fallen ash chips resting on the mound
+    ctx.fillStyle = 'rgba(176, 169, 158, 0.72)';
+    for (const pile of fallenAshPiles) {
+      ctx.save();
+      ctx.translate(g.cx + pile.dx, g.moundTopY + 3 + pile.dy);
+      ctx.rotate(pile.ang);
+      ctx.beginPath();
+      ctx.roundRect(-pile.len * 0.5, -1.5, pile.len, 3, 1.5);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 9. Minimalist dark stoneware censer bowl
+    const hw = g.bowlW * 0.5;
+    const ry = g.bowlRimY;
+    const bh = g.bowlH;
+
+    const bowlGrad = ctx.createLinearGradient(g.cx - hw, ry, g.cx + hw, ry + bh * 0.4);
+    bowlGrad.addColorStop(0, '#3a3530');
+    bowlGrad.addColorStop(0.32, '#5a534b');
+    bowlGrad.addColorStop(0.68, '#3b3530');
+    bowlGrad.addColorStop(1, '#231f1b');
+
+    ctx.fillStyle = bowlGrad;
+    ctx.beginPath();
+    ctx.moveTo(g.cx - hw, ry);
+    ctx.bezierCurveTo(g.cx - hw * 1.03, ry + bh * 0.68, g.cx - hw * 0.68, ry + bh, g.cx - hw * 0.46, ry + bh);
+    ctx.lineTo(g.cx + hw * 0.46, ry + bh);
+    ctx.bezierCurveTo(g.cx + hw * 0.68, ry + bh, g.cx + hw * 1.03, ry + bh * 0.68, g.cx + hw, ry);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle matte glaze rim highlight
+    ctx.strokeStyle = 'rgba(218, 208, 192, 0.28)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(g.cx, ry + 1, hw, bh * 0.085, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+
+    // Subtle recessed rim front edge
+    ctx.strokeStyle = 'rgba(196, 186, 172, 0.16)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.ellipse(g.cx, ry + 1.5, hw, bh * 0.085, 0, 0, Math.PI);
+    ctx.stroke();
+
+    // Foot ring
+    ctx.fillStyle = '#1b1815';
+    ctx.beginPath();
+    ctx.roundRect(g.cx - hw * 0.46, ry + bh - 2, hw * 0.92, 5, [0, 0, 3, 3]);
+    ctx.fill();
+  }
+
+  function frame(ts) {
+    if (document.hidden) {
+      rafId = null;
+      return;
+    }
+    const dt = lastFrameMs ? clamp((ts - lastFrameMs) / 1000, 0.001, 0.08) : 0.016;
+    lastFrameMs = ts;
+    stepSimulation(dt);
+    drawScene();
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function startLoop() {
+    if (rafId !== null || document.hidden) return;
+    lastFrameMs = 0;
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function stopLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  // --- UI Phase Transitions ---
+  function updateEmberHint() {
+    const hint = el('emberHint');
+    if (state.phase === 'ready') {
+      hint.textContent = t('hintReady');
+      hint.classList.add('visible');
+    } else {
+      hint.textContent = '';
+      hint.classList.remove('visible');
+    }
+  }
+
+  function updateTimePeekText() {
+    const peek = el('timePeek');
+    if (state.phase !== 'burning') {
+      peek.textContent = '';
+      peek.classList.remove('visible');
+      return;
+    }
+    if (!state.showTime && !peekVisible) {
+      peek.classList.remove('visible');
+      return;
+    }
+    const remMs = computeRemainingMs(state.startedAtMs, state.minutes * 60_000, Date.now());
+    const remMin = Math.ceil(remMs / 60_000);
+    peek.textContent = remMs <= 45_000 ? t('remainingMoment') : t('remainingApprox', { min: remMin });
+    peek.classList.add('visible');
+  }
+
+  function revealTimePeek() {
+    if (state.phase !== 'burning') return;
+    peekVisible = true;
+    updateTimePeekText();
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => {
+      peekVisible = false;
+      updateTimePeekText();
+    }, 3400);
+    // Briefly awaken dim controls for easy reach
+    const bp = el('burningPanel');
+    bp.classList.add('awake');
+    clearTimeout(awakeTimer);
+    awakeTimer = setTimeout(() => bp.classList.remove('awake'), 3400);
+  }
+
+  function syncPanels() {
+    el('stage').dataset.state = state.phase;
+    el('readyPanel').hidden = state.phase !== 'ready';
+    el('burningPanel').hidden = state.phase !== 'burning';
+    el('donePanel').hidden = state.phase !== 'done';
+    el('prefSound').checked = state.soundEnabled;
+    el('prefShowTime').checked = state.showTime;
+    el('prefTilt').checked = state.tiltEnabled;
+    el('prefWake').checked = state.keepAwake;
+    refreshDynamicLabels();
+  }
+
+  function lightIncense() {
+    if (state.phase === 'burning') return;
+    state.phase = 'burning';
+    state.startedAtMs = Date.now();
+    burnProgress = 0;
+    ashBaseProgress = 0;
+    fallenAshPiles.length = 0;
+    fallingAsh.length = 0;
+    smokeParticles.length = 0;
+    laminarNodes.length = 0;
+    extinguishArmed = false;
+    clearTimeout(extinguishTimer);
+    saveState();
+    syncPanels();
+    resetSlideTrack();
+
+    const g = geometry();
+    // Pre-seed soft upper wisp on ignition so calm smoke immediately rises gracefully
+    spawnIgnitionSparks(g.cx, g.moundTopY - g.maxStickH);
+    for (let i = 0; i < 6; i++) {
+      spawnSmokePuff(g.cx + (Math.random() - 0.5) * 4, g.moundTopY - g.maxStickH - 4 - i * 8, i > 3);
+    }
+    if (!reducedMotion) {
+      for (let i = 0; i < 8; i++) {
+        spawnLaminarNode(g.cx + Math.sin(i * 0.5) * 3, g.moundTopY - g.maxStickH - 2 - i * 9);
+      }
+    }
+    playIgniteSoftSound();
+    requestWakeLock();
+    if (state.tiltEnabled && !tiltAttached) {
+      attachTiltListener(false);
+    }
+    startLoop();
+  }
+
+  function finishIncense(silent = false) {
+    if (state.phase === 'done') return;
+    state.phase = 'done';
+    state.startedAtMs = null;
+    burnProgress = 1;
+    const today = todayKey();
+    if (state.todayDate !== today) {
+      state.todayDate = today;
+      state.todayCount = 0;
+    }
+    state.todayCount += 1;
+    state.totalCount += 1;
+    saveState();
+    releaseWakeLock();
+    syncPanels();
+    if (!silent) playSingingBowl(false);
+  }
+
+  function extinguishIncense() {
+    state.phase = 'ready';
+    state.startedAtMs = null;
+    burnProgress = 0;
+    ashBaseProgress = 0;
+    fallingAsh.length = 0;
+    fallenAshPiles.length = 0;
+    smokeParticles.length = 0;
+    laminarNodes.length = 0;
+    extinguishArmed = false;
+    clearTimeout(extinguishTimer);
+    saveState();
+    releaseWakeLock();
+    syncPanels();
+    showToast(t('extinguished'));
+  }
+
+  function resetToReady() {
+    state.phase = 'ready';
+    state.startedAtMs = null;
+    burnProgress = 0;
+    ashBaseProgress = 0;
+    fallingAsh.length = 0;
+    fallenAshPiles.length = 0;
+    smokeParticles.length = 0;
+    laminarNodes.length = 0;
+    saveState();
+    releaseWakeLock();
+    syncPanels();
+  }
+
+  // --- Controls Wiring ---
+  for (const btn of durationButtons) {
+    btn.addEventListener('click', () => {
+      const m = Number(btn.dataset.minutes);
+      if (!INCENSE_DURATIONS.includes(m)) return;
+      state.minutes = m;
+      saveState();
+      refreshDynamicLabels();
+    });
+  }
+
+  // Slide-to-light track (pointer drag + keyboard accessible + single-tap fallback nudge)
+  const igniteTrack = el('igniteTrack');
+  const igniteThumb = el('igniteThumb');
+  const igniteFill = el('igniteFill');
+  const igniteLabel = el('igniteLabel');
+  let slideDragging = false;
+  let slideStartX = 0;
+  let slideRatio = 0;
+  let slideMoved = false;
+
+  function maxSlidePx() {
+    const thumbW = igniteThumb.offsetWidth || 44;
+    return Math.max(40, igniteTrack.clientWidth - thumbW - 10);
+  }
+
+  function applySlideRatio(r) {
+    slideRatio = clamp(r, 0, 1);
+    const px = slideRatio * maxSlidePx();
+    igniteThumb.style.transform = `translate3d(${px}px, 0, 0)`;
+    igniteFill.style.width = `${Math.round(slideRatio * 100)}%`;
+    igniteLabel.style.opacity = String(Math.max(0.15, 1 - slideRatio * 1.15));
+    igniteTrack.setAttribute('aria-valuenow', String(Math.round(slideRatio * 100)));
+  }
+
+  function resetSlideTrack() {
+    slideDragging = false;
+    slideMoved = false;
+    applySlideRatio(0);
+  }
+
+  igniteTrack.addEventListener('pointerdown', e => {
+    if (state.phase !== 'ready') return;
+    slideDragging = true;
+    slideMoved = false;
+    slideStartX = e.clientX - slideRatio * maxSlidePx();
+    try { igniteTrack.setPointerCapture(e.pointerId); } catch {}
+  });
+  igniteTrack.addEventListener('pointermove', e => {
+    if (!slideDragging || state.phase !== 'ready') return;
+    const dx = e.clientX - slideStartX;
+    if (Math.abs(dx) > 4) slideMoved = true;
+    applySlideRatio(dx / maxSlidePx());
+    if (slideRatio >= 0.72) {
+      slideDragging = false;
+      try { igniteTrack.releasePointerCapture(e.pointerId); } catch {}
+      lightIncense();
+    }
+  });
+  function endSlide(e) {
+    if (!slideDragging) return;
+    slideDragging = false;
+    try { igniteTrack.releasePointerCapture(e.pointerId); } catch {}
+    if (slideRatio >= 0.65) {
+      lightIncense();
+    } else if (!slideMoved) {
+      // Gentle accessibility nudge: click also works on track/keyboard when rapid-tapping or desktop clicking
+      applySlideRatio(0.32);
+      setTimeout(() => {
+        if (state.phase === 'ready' && !slideDragging) lightIncense();
+      }, 120);
+    } else {
+      resetSlideTrack();
+    }
+  }
+  igniteTrack.addEventListener('pointerup', endSlide);
+  igniteTrack.addEventListener('pointercancel', resetSlideTrack);
+  igniteTrack.addEventListener('keydown', e => {
+    if (state.phase !== 'ready') return;
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      lightIncense();
+    }
+  });
+
+  // Canvas/Touch area: swipe across tip to ignite, drag horizontally to sway smoke, tap to peek time
+  const touchArea = el('touchArea');
+  let touchActive = false;
+  let lastTouchX = 0;
+  let lastTouchY = 0;
+  let touchStartX = 0;
+  let touchMovedDist = 0;
+
+  touchArea.addEventListener('pointerdown', e => {
+    touchActive = true;
+    touchStartX = e.clientX;
+    lastTouchX = e.clientX;
+    lastTouchY = e.clientY;
+    touchMovedDist = 0;
+    try { touchArea.setPointerCapture(e.pointerId); } catch {}
+  });
+  touchArea.addEventListener('pointermove', e => {
+    if (!touchActive) return;
+    const dx = e.clientX - lastTouchX;
+    const dy = e.clientY - lastTouchY;
+    touchMovedDist += Math.hypot(dx, dy);
+    lastTouchX = e.clientX;
+    lastTouchY = e.clientY;
+    if (state.phase === 'burning') {
+      gustVelX = clamp(gustVelX + dx * 2.1, -220, 220);
+      gustVelY = clamp(gustVelY + dy * 0.7, -90, 90);
+    }
+  });
+  function endTouch(e) {
+    if (!touchActive) return;
+    touchActive = false;
+    try { touchArea.releasePointerCapture(e.pointerId); } catch {}
+    if (state.phase === 'ready' && Math.abs(e.clientX - touchStartX) >= 56) {
+      lightIncense();
+    } else if (state.phase === 'burning' && touchMovedDist < 12) {
+      revealTimePeek();
+    }
+  }
+  touchArea.addEventListener('pointerup', endTouch);
+  touchArea.addEventListener('pointercancel', () => { touchActive = false; });
+
+  // Burning controls
+  el('soundToggle').addEventListener('click', () => {
+    state.soundEnabled = !state.soundEnabled;
+    saveState();
+    syncPanels();
+    showToast(state.soundEnabled ? t('soundOn') : t('soundOff'));
+  });
+
+  el('extinguish').addEventListener('click', () => {
+    if (state.phase !== 'burning') return;
+    if (!extinguishArmed) {
+      extinguishArmed = true;
+      el('extinguish').classList.add('armed');
+      el('extinguish').textContent = t('extinguishConfirm');
+      clearTimeout(extinguishTimer);
+      extinguishTimer = setTimeout(() => {
+        extinguishArmed = false;
+        el('extinguish').classList.remove('armed');
+        el('extinguish').textContent = t('extinguish');
+      }, 3000);
+    } else {
+      el('extinguish').classList.remove('armed');
+      extinguishIncense();
+    }
+  });
+
+  el('relight').addEventListener('click', resetToReady);
+
+  // Help dialog & preferences
+  el('help').addEventListener('click', () => helpDialog.showModal());
+  el('close').addEventListener('click', () => helpDialog.close());
+  helpDialog.addEventListener('click', e => {
+    if (e.target === helpDialog) helpDialog.close();
+  });
+
+  el('prefSound').addEventListener('change', e => {
+    state.soundEnabled = e.target.checked;
+    saveState();
+    refreshDynamicLabels();
+  });
+
+  el('testBell').addEventListener('click', () => {
+    playSingingBowl(true);
+  });
+
+  el('prefShowTime').addEventListener('change', e => {
+    state.showTime = e.target.checked;
+    saveState();
+    updateTimePeekText();
+  });
+
+  el('prefWake').addEventListener('change', e => {
+    state.keepAwake = e.target.checked;
+    saveState();
+    if (state.keepAwake) requestWakeLock();
+    else releaseWakeLock();
+  });
+
+  // DeviceOrientation gentle tilt steering (iOS 13+ permission handled inside user gesture)
+  let tiltAttached = false;
+  function handleOrientation(e) {
+    if (!state.tiltEnabled || typeof e.gamma !== 'number') return;
+    const angle = (screen.orientation?.angle ?? window.orientation ?? 0);
+    let raw = e.gamma;
+    if (angle === 90 && typeof e.beta === 'number') raw = e.beta;
+    else if ((angle === 270 || angle === -90) && typeof e.beta === 'number') raw = -e.beta;
+    targetTiltWind = clamp(raw / 30, -1.25, 1.25);
+  }
+
+  async function attachTiltListener(showFeedback) {
+    if (typeof window.DeviceOrientationEvent === 'undefined') {
+      state.tiltEnabled = false;
+      el('prefTilt').checked = false;
+      saveState();
+      if (showFeedback) showToast(t('tiltUnsupported'));
+      return;
+    }
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      try {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') {
+          state.tiltEnabled = false;
+          el('prefTilt').checked = false;
+          saveState();
+          if (showFeedback) showToast(t('tiltDenied'));
+          return;
+        }
+      } catch {
+        state.tiltEnabled = false;
+        el('prefTilt').checked = false;
+        saveState();
+        if (showFeedback) showToast(t('tiltDenied'));
+        return;
+      }
+    }
+    if (!tiltAttached) {
+      window.addEventListener('deviceorientation', handleOrientation);
+      tiltAttached = true;
+    }
+    if (showFeedback) showToast(t('tiltEnabled'));
+  }
+
+  function detachTiltListener() {
+    if (tiltAttached) {
+      window.removeEventListener('deviceorientation', handleOrientation);
+      tiltAttached = false;
+    }
+    targetTiltWind = 0;
+  }
+
+  el('prefTilt').addEventListener('change', async e => {
+    state.tiltEnabled = e.target.checked;
+    saveState();
+    if (state.tiltEnabled) await attachTiltListener(true);
+    else detachTiltListener();
+  });
+
+  // R053 Share button (inside Help top for personal mindfulness tool)
+  async function copyShareUrlFallback(url) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        showToast(t('shareCopied'));
+        return true;
+      }
+    } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      showToast(ok ? t('shareCopied') : t('shareFailed'));
+      return ok;
+    } catch {
+      showToast(t('shareFailed'));
+      return false;
+    }
+  }
+
+  el('shareBtn').addEventListener('click', async () => {
+    const shareUrl = SHARE_URL;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: t('appTitle'),
+          text: t('shareText'),
+          url: shareUrl
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    await copyShareUrlFallback(shareUrl);
+  });
+
+  // Escape Hatch in-place self-recovery (stays purely static in offline copies)
+  el('reloadBtn').addEventListener('click', () => {
+    removeStorage(STORAGE_KEY);
+    Object.assign(state, defaultState());
+    burnProgress = 0;
+    ashBaseProgress = 0;
+    fallingAsh.length = 0;
+    fallenAshPiles.length = 0;
+    smokeParticles.length = 0;
+    laminarNodes.length = 0;
+    if (errorBanner) errorBanner.hidden = true;
+    syncPanels();
+    drawScene();
+    startLoop();
+  });
+
+  // Lifecycle management: pause RAF & release wake lock when hidden, sync burn progress on return
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopLoop();
+      releaseWakeLock();
+    } else {
+      if (state.phase === 'burning') {
+        burnProgress = computeBurnProgress(state.startedAtMs, state.minutes * 60_000, Date.now());
+        if (burnProgress >= 1) finishIncense(false);
+        else requestWakeLock();
+      }
+      drawScene();
+      startLoop();
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    stopLoop();
+    releaseWakeLock();
+    detachTiltListener();
+    closeAudioCtx();
+  });
+
+  window.addEventListener('resize', () => {
+    resizeCanvas();
+    drawScene();
+  });
+
+  // --- Boot ---
+  resizeCanvas();
+  translate();
+
+  // Resume burning session accurately if reloaded mid-stick
+  if (state.phase === 'burning') {
+    burnProgress = computeBurnProgress(state.startedAtMs, state.minutes * 60_000, Date.now());
+    if (burnProgress >= 1) {
+      finishIncense(true);
+    } else {
+      requestWakeLock();
+      showToast(t('recoveredNote'), 2200);
+      if (state.tiltEnabled && typeof DeviceOrientationEvent?.requestPermission !== 'function') {
+        attachTiltListener(false);
+      }
+    }
+  }
+  syncPanels();
+  drawScene();
+  startLoop();
+}
+</script>
+</body>
+</html>
