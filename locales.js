@@ -65,13 +65,16 @@ const messages = {
     "tiltUnsupported": "Tilt sensor unavailable — swipe to guide smoke",
     "prefWakeLabel": "Keep screen awake",
     "howTitle": "How to use",
-    "howLight": "Choose **5, 15, 30, or 45 minutes**, then **slide the switch** (or swipe across the incense tip) to light it.",
+    "howLight": "Choose **5, 15, 25, 30, or 45 minutes**, then **slide the switch** (or swipe across the incense tip) to light it.",
     "howSmoke": "Tilt your phone gently or **drag across the screen** to sway the smoke. Ash lengthens and falls softly on its own. No countdown is shown unless you turn it on.",
     "howAudio": "A soft **singing bowl** rings when the stick finishes. Lock screen, background tabs, or a silent switch may hush browser audio; use **Preview bowl** above to check first. No silent audio is used to keep the screen awake.",
     "howPrivacy": "Works **100% offline** with zero external resources. Your preferences and today’s count stay solely on this device.",
     "errorFallback": "Something went wrong.",
     "reloadReset": "Reset & reload",
-    "recoveredNote": "Session resumed"
+    "recoveredNote": "Session resumed",
+    "hintBurningOnce": "Tap to glimpse time · swipe to sway smoke",
+    "doneCountSummary": "Stick #{today} today · {total} total",
+    "shareMoment": "Share this moment"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -137,13 +140,16 @@ const messages = {
     "tiltUnsupported": "此裝置不支援微傾感應，可滑動撥煙",
     "prefWakeLabel": "燃燒時保持螢幕常亮",
     "howTitle": "使用方式",
-    "howLight": "先選擇 **5、15、30 或 45 分鐘**，再**向右滑動點火條**（或直接滑過香頭）即可燃香。",
+    "howLight": "先選擇 **5、15、25、30 或 45 分鐘**，再**向右滑動點火條**（或直接滑過香頭）即可燃香。",
     "howSmoke": "輕傾手機或**用手指在畫面上左右撥動**，就能改變細煙飄向；香灰會隨時間變長並自然斷落。預設**不顯示倒數數字**，避免計時焦慮。",
     "howAudio": "燃盡時會響起極淡的**頌缽收尾音**。鎖屏、切到背景或手機靜音鍵可能讓瀏覽器無法發聲，建議先按上方「**試聽頌缽**」確認。本工具**不使用**無聲音訊防止休眠。",
     "howPrivacy": "全程 **100% 離線運作**、零外部資源。偏好設定與今日炷數**僅保存在本機**，不會上傳。",
     "errorFallback": "發生未預期的錯誤。",
     "reloadReset": "重設並重新載入",
-    "recoveredNote": "已接續前一炷香"
+    "recoveredNote": "已接續前一炷香",
+    "hintBurningOnce": "輕觸可看約略餘時 · 滑動可撥煙",
+    "doneCountSummary": "今日第 {today} 炷 · 累計 {total} 炷",
+    "shareMoment": "分享此刻"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -209,13 +215,16 @@ const messages = {
     "tiltUnsupported": "此设备不支持微倾感应，可滑动拨烟",
     "prefWakeLabel": "燃烧时保持屏幕常亮",
     "howTitle": "使用方式",
-    "howLight": "先选择 **5、15、30 或 45 分钟**，再**向右滑动点火条**（或直接滑过香头）即可燃香。",
+    "howLight": "先选择 **5、15、25、30 或 45 分钟**，再**向右滑动点火条**（或直接滑过香头）即可燃香。",
     "howSmoke": "轻倾手机或**用手指在画面上左右拨动**，就能改变细烟飘向；香灰会随时间变长并自然断落。默认**不显示倒数数字**，避免计时焦虑。",
     "howAudio": "燃尽时会响起极淡的**颂钵收尾音**。锁屏、切到后台或静音键可能影响浏览器发声，建议先点上方“**试听颂钵**”确认。本工具**不使用**无声音频防止休眠。",
     "howPrivacy": "全程 **100% 离线运行**、零外部资源。偏好设置与今日炷数**仅保存在本地**，不会上传。",
     "errorFallback": "发生意外错误。",
     "reloadReset": "重置并重新加载",
-    "recoveredNote": "已接续前一炷香"
+    "recoveredNote": "已接续前一炷香",
+    "hintBurningOnce": "轻触可看约略余时 · 滑动可拨烟",
+    "doneCountSummary": "今日第 {today} 炷 · 累计 {total} 炷",
+    "shareMoment": "分享此刻"
   },
   "ja": {
     "name": "日本語",
@@ -281,13 +290,16 @@ const messages = {
     "tiltUnsupported": "傾きセンサー非対応。なぞって煙を動かせます",
     "prefWakeLabel": "燃焼中は画面を点灯維持",
     "howTitle": "使い方",
-    "howLight": "**5・15・30・45 分**から選び、**下のスライダーを右へ滑らせる**（または先端をなぞる）と火が点きます。",
+    "howLight": "**5・15・25・30・45 分**から選び、**下のスライダーを右へ滑らせる**（または先端をなぞる）と火が点きます。",
     "howSmoke": "端末を少し傾けるか**画面を左右になぞる**と煙が流れます。灰は伸びて自然に落ち、既定では**数字を表示しません**。",
     "howAudio": "燃え尽きると淡い**シンギングボウル**が鳴ります。マナーモードや画面ロック中は鳴らないことがあるため、「**音を試し聴き**」で確認してください。無音オーディオによる常時点灯は行いません。",
     "howPrivacy": "**完全オフライン**で動作し、外部通信はゼロ。設定と本日の本数は**端末内のみ**に保存されます。",
     "errorFallback": "問題が発生しました。",
     "reloadReset": "リセットして再読み込み",
-    "recoveredNote": "前回の線香を再開しました"
+    "recoveredNote": "前回の線香を再開しました",
+    "hintBurningOnce": "タップで残り目安 · スワイプで煙を揺らす",
+    "doneCountSummary": "今日 {today} 本目 · 累計 {total} 本",
+    "shareMoment": "このひとときを共有"
   },
   "ko": {
     "name": "한국어",
@@ -353,13 +365,16 @@ const messages = {
     "tiltUnsupported": "기울기 센서를 사용할 수 없습니다. 밀어서 조절하세요",
     "prefWakeLabel": "타는 동안 화면 유지",
     "howTitle": "사용 방법",
-    "howLight": "**5, 15, 30, 45분** 중 고른 뒤 **아래 막대를 오른쪽으로 밀어**(또는 향 끝을 스쳐) 불을 붙입니다.",
+    "howLight": "**5, 15, 25, 30, 45분** 중 고른 뒤 **아래 막대를 오른쪽으로 밀어**(또는 향 끝을 스쳐) 불을 붙입니다.",
     "howSmoke": "휴대폰을 살짝 기울이거나 **화면을 좌우로 밀어** 연기를 흐르게 할 수 있습니다. 재는 길어지며 자연스럽게 떨어집니다.",
     "howAudio": "다 타면 잔잔한 **싱잉볼**이 울립니다. 잠금 화면이나 무음 모드에서는 소리가 들리지 않을 수 있으니 ‘**소리 미리 듣기**’로 확인하세요.",
     "howPrivacy": "**100% 오프라인**으로 동작하며 외부 리소스를 불러오지 않습니다. 설정과 기록은 **이 기기**에만 저장됩니다.",
     "errorFallback": "문제가 발생했습니다.",
     "reloadReset": "초기화 후 새로고침",
-    "recoveredNote": "이전 향을 이어갑니다"
+    "recoveredNote": "이전 향을 이어갑니다",
+    "hintBurningOnce": "탭하여 남은 시간 보기 · 스와이프로 연기 흔들기",
+    "doneCountSummary": "오늘 {today}번째 · 누적 {total}개",
+    "shareMoment": "이 순간 공유"
   },
   "es": {
     "name": "Español",
@@ -425,13 +440,16 @@ const messages = {
     "tiltUnsupported": "Sensor no disponible; desliza para guiar el humo",
     "prefWakeLabel": "Mantener pantalla encendida",
     "howTitle": "Cómo usar",
-    "howLight": "Elige **5, 15, 30 o 45 minutos** y **desliza el control** (o cruza la punta) para encender.",
+    "howLight": "Elige **5, 15, 25, 30 o 45 minutos** y **desliza el control** (o cruza la punta) para encender.",
     "howSmoke": "Inclina el teléfono o **desliza en la pantalla** para desviar el humo. La ceniza cae suavemente sola; **no hay cuenta atrás visible** salvo que la actives.",
     "howAudio": "Un **cuenco tibetano** suena suavemente al finalizar. El silencio o el bloqueo pueden silenciarlo; usa **Probar cuenco** primero.",
     "howPrivacy": "Funciona **100 % sin conexión**. Tus ajustes y el recuento diario permanecen en este dispositivo.",
     "errorFallback": "Algo salió mal.",
     "reloadReset": "Restablecer y recargar",
-    "recoveredNote": "Sesión reanudada"
+    "recoveredNote": "Sesión reanudada",
+    "hintBurningOnce": "Toca para ver el tiempo · desliza para mover el humo",
+    "doneCountSummary": "Varilla n.º {today} hoy · {total} en total",
+    "shareMoment": "Compartir este momento"
   },
   "pt": {
     "name": "Português",
@@ -497,13 +515,16 @@ const messages = {
     "tiltUnsupported": "Sensor indisponível; deslize para guiar",
     "prefWakeLabel": "Manter tela ligada",
     "howTitle": "Como usar",
-    "howLight": "Escolha **5, 15, 30 ou 45 minutos** e **deslize a barra** (ou passe sobre a ponta) para acender.",
+    "howLight": "Escolha **5, 15, 25, 30 ou 45 minutos** e **deslize a barra** (ou passe sobre a ponta) para acender.",
     "howSmoke": "Incline o celular ou **arraste na tela** para guiar a fumaça. A cinza cresce e cai sozinha.",
     "howAudio": "Uma **tigela tibetana** toca ao terminar. O modo silencioso pode abafar o som; teste com **Testar som**.",
     "howPrivacy": "Funciona **100% offline**, sem recursos externos. Seus dados ficam só neste aparelho.",
     "errorFallback": "Algo deu errado.",
     "reloadReset": "Redefinir e recarregar",
-    "recoveredNote": "Sessão retomada"
+    "recoveredNote": "Sessão retomada",
+    "hintBurningOnce": "Toque para ver o tempo · arraste para mover a fumaça",
+    "doneCountSummary": "Vareta #{today} hoje · {total} no total",
+    "shareMoment": "Compartilhar este momento"
   },
   "fr": {
     "name": "Français",
@@ -569,13 +590,16 @@ const messages = {
     "tiltUnsupported": "Capteur indisponible ; glissez sur l’écran",
     "prefWakeLabel": "Garder l’écran allumé",
     "howTitle": "Mode d'emploi",
-    "howLight": "Choisissez **5, 15, 30 ou 45 minutes**, puis **glissez le curseur** (ou effleurez le bout) pour allumer.",
+    "howLight": "Choisissez **5, 15, 25, 30 ou 45 minutes**, puis **glissez le curseur** (ou effleurez le bout) pour allumer.",
     "howSmoke": "Inclinez le téléphone ou **glissez sur l’écran** pour dévier la fumée. La cendre tombe d’elle-même.",
     "howAudio": "Un **bol chantant** résonne en fin de combustion. Le mode silencieux peut couper le son : essayez **Écouter le bol**.",
     "howPrivacy": "**100 % hors ligne**, sans ressource externe. Vos réglages restent sur cet appareil.",
     "errorFallback": "Une erreur est survenue.",
     "reloadReset": "Réinitialiser et recharger",
-    "recoveredNote": "Session reprise"
+    "recoveredNote": "Session reprise",
+    "hintBurningOnce": "Touchez pour voir le temps · glissez pour guider la fumée",
+    "doneCountSummary": "Bâton n°{today} aujourd’hui · {total} au total",
+    "shareMoment": "Partager cet instant"
   },
   "de": {
     "name": "Deutsch",
@@ -641,13 +665,16 @@ const messages = {
     "tiltUnsupported": "Kein Neigungssensor – bitte wischen",
     "prefWakeLabel": "Bildschirm aktiv lassen",
     "howTitle": "Anleitung",
-    "howLight": "Wähle **5, 15, 30 oder 45 Minuten** und **ziehe den Regler** (oder streiche über die Spitze) zum Anzünden.",
+    "howLight": "Wähle **5, 15, 25, 30 oder 45 Minuten** und **ziehe den Regler** (oder streiche über die Spitze) zum Anzünden.",
     "howSmoke": "Neige das Gerät oder **wische über den Bildschirm**, um den Rauch zu lenken. Die Asche fällt von selbst.",
     "howAudio": "Eine sanfte **Klangschale** ertönt am Ende. Stummschaltung oder Sperrbildschirm können den Ton dämpfen; teste mit **Ton testen**.",
     "howPrivacy": "**100 % offline**, ohne externe Dienste. Einstellungen bleiben nur auf diesem Gerät.",
     "errorFallback": "Etwas ist schiefgelaufen.",
     "reloadReset": "Zurücksetzen & neu laden",
-    "recoveredNote": "Sitzung fortgesetzt"
+    "recoveredNote": "Sitzung fortgesetzt",
+    "hintBurningOnce": "Tippen für Restzeit · Wischen bewegt den Rauch",
+    "doneCountSummary": "Heute Nr. {today} · {total} gesamt",
+    "shareMoment": "Diesen Moment teilen"
   },
   "it": {
     "name": "Italiano",
@@ -713,13 +740,16 @@ const messages = {
     "tiltUnsupported": "Sensore assente; scorri per guidare il fumo",
     "prefWakeLabel": "Tieni schermo acceso",
     "howTitle": "Come usare",
-    "howLight": "Scegli **5, 15, 30 o 45 minuti**, poi **scorri il cursore** (o sfiora la punta) per accendere.",
+    "howLight": "Scegli **5, 15, 25, 30 o 45 minuti**, poi **scorri il cursore** (o sfiora la punta) per accendere.",
     "howSmoke": "Inclina il telefono o **trascina sullo schermo** per deviare il fumo. La cenere cade naturalmente.",
     "howAudio": "Una **campana tibetana** suona dolcemente alla fine. Il silenzioso può attenuare il suono; usa **Ascolta prova**.",
     "howPrivacy": "**100% offline**, senza risorse esterne. Preferenze salvate solo sul dispositivo.",
     "errorFallback": "Si è verificato un errore.",
     "reloadReset": "Reimposta e ricarica",
-    "recoveredNote": "Sessione ripresa"
+    "recoveredNote": "Sessione ripresa",
+    "hintBurningOnce": "Tocca per il tempo residuo · scorri per muovere il fumo",
+    "doneCountSummary": "Bastoncino n. {today} oggi · {total} in totale",
+    "shareMoment": "Condividi questo momento"
   },
   "ru": {
     "name": "Русский",
@@ -785,13 +815,16 @@ const messages = {
     "tiltUnsupported": "Датчик недоступен — проведите по экрану",
     "prefWakeLabel": "Не гасить экран",
     "howTitle": "Как пользоваться",
-    "howLight": "Выберите **5, 15, 30 или 45 минут**, затем **потяните ползунок** или проведите по кончику.",
+    "howLight": "Выберите **5, 15, 25, 30 или 45 минут**, затем **потяните ползунок** или проведите по кончику.",
     "howSmoke": "Наклоняйте телефон или **проводите по экрану**, чтобы направлять дым. Пепел опадает сам.",
     "howAudio": "В конце звучит мягкая **поющая чаша**. Беззвучный режим может скрыть звук — проверьте кнопкой **Проверить звук**.",
     "howPrivacy": "**100% офлайн** без внешних ресурсов. Настройки хранятся только на устройстве.",
     "errorFallback": "Что-то пошло не так.",
     "reloadReset": "Сбросить и обновить",
-    "recoveredNote": "Сеанс продолжен"
+    "recoveredNote": "Сеанс продолжен",
+    "hintBurningOnce": "Нажмите для остатка времени · проведите, чтобы сдуть дым",
+    "doneCountSummary": "Сегодня №{today} · всего {total}",
+    "shareMoment": "Поделиться моментом"
   },
   "tr": {
     "name": "Türkçe",
@@ -857,13 +890,16 @@ const messages = {
     "tiltUnsupported": "Sensör yok; ekranda kaydırın",
     "prefWakeLabel": "Ekranı açık tut",
     "howTitle": "Nasıl kullanılır",
-    "howLight": "**5, 15, 30 veya 45 dakika** seçin ve yakmak için **çubuğu sağa kaydırın**.",
+    "howLight": "**5, 15, 25, 30 veya 45 dakika** seçin ve yakmak için **çubuğu sağa kaydırın**.",
     "howSmoke": "Telefonu eğin veya **ekranı sürükleyerek** dumanı yönlendirin. Kül kendiliğinden dökülür.",
     "howAudio": "Tütsü bitince yumuşak bir **ses çanağı** çalar. Önce **Sesi dene** ile kontrol edebilirsiniz.",
     "howPrivacy": "**%100 çevrimdışı** çalışır. Ayarlar yalnızca bu cihazda kalır.",
     "errorFallback": "Bir sorun oluştu.",
     "reloadReset": "Sıfırla ve yenile",
-    "recoveredNote": "Oturum sürdü"
+    "recoveredNote": "Oturum sürdü",
+    "hintBurningOnce": "Kalan süre için dokun · dumanı yönlendirmek için kaydır",
+    "doneCountSummary": "Bugün {today}. · toplam {total}",
+    "shareMoment": "Bu anı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -929,13 +965,16 @@ const messages = {
     "tiltUnsupported": "المستشعر غير متاح؛ اسحب على الشاشة",
     "prefWakeLabel": "إبقاء الشاشة مضاءة",
     "howTitle": "طريقة الاستخدام",
-    "howLight": "اختر **5 أو 15 أو 30 أو 45 دقيقة**، ثم **اسحب الشريط** أو مرّر فوق طرف العود للإشعال.",
+    "howLight": "اختر **5 أو 15 أو 25 أو 30 أو 45 دقيقة**، ثم **اسحب الشريط** أو مرّر فوق طرف العود للإشعال.",
     "howSmoke": "أمل الهاتف أو **اسحب على الشاشة** لتوجيه الدخان. ينمو الرماد ويسقط بلطف دون عدّاد مزعج.",
     "howAudio": "يرنّ **الوعاء التبتّي** بلطف عند الانتهاء. جرّب الصوت مسبقًا عبر **تجربة الصوت**.",
     "howPrivacy": "يعمل **دون اتصال 100%** وبلا أي موارد خارجية. تبقى الإعدادات على جهازك فقط.",
     "errorFallback": "حدث خطأ غير متوقع.",
     "reloadReset": "إعادة الضبط والتحميل",
-    "recoveredNote": "تم استئناف الجلسة"
+    "recoveredNote": "تم استئناف الجلسة",
+    "hintBurningOnce": "انقر لمعرفة الوقت المتبقي · اسحب لتحريك الدخان",
+    "doneCountSummary": "اليوم رقم {today} · الإجمالي {total}",
+    "shareMoment": "مشاركة هذه اللحظة"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1001,13 +1040,16 @@ const messages = {
     "tiltUnsupported": "सेंसर उपलब्ध नहीं; स्वाइप करें",
     "prefWakeLabel": "स्क्रीन चालू रखें",
     "howTitle": "कैसे उपयोग करें",
-    "howLight": "**5, 15, 30 या 45 मिनट** चुनें, फिर जलाने के लिए **स्लाइडर दाएँ खींचें**।",
+    "howLight": "**5, 15, 25, 30 या 45 मिनट** चुनें, फिर जलाने के लिए **स्लाइडर दाएँ खींचें**।",
     "howSmoke": "फ़ोन झुकाएँ या **स्क्रीन पर स्वाइप** कर धुएँ को दिशा दें। राख अपने आप गिरती है।",
     "howAudio": "समाप्त होने पर धीमी **सिंगिंग बाउल** ध्वनि बजती है। पहले **ध्वनि सुनें** से जाँच लें।",
     "howPrivacy": "**100% ऑफ़लाइन** काम करता है। सेटिंग्स केवल इसी डिवाइस पर रहती हैं।",
     "errorFallback": "कुछ गलत हो गया।",
     "reloadReset": "रीसेट और रीलोड करें",
-    "recoveredNote": "सत्र फिर शुरू हुआ"
+    "recoveredNote": "सत्र फिर शुरू हुआ",
+    "hintBurningOnce": "शेष समय देखने को टैप करें · धुआँ हिलाने को स्वाइप करें",
+    "doneCountSummary": "आज {today}वीं · कुल {total}",
+    "shareMoment": "यह पल साझा करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1073,13 +1115,16 @@ const messages = {
     "tiltUnsupported": "সেন্সর নেই; সোয়াইপ করুন",
     "prefWakeLabel": "স্ক্রিন জেগে রাখুন",
     "howTitle": "ব্যবহারবিধি",
-    "howLight": "**5, 15, 30 বা 45 মিনিট** বেছে নিয়ে জ্বালাতে **স্লাইডারটি ডানে টানুন**।",
+    "howLight": "**5, 15, 25, 30 বা 45 মিনিট** বেছে নিয়ে জ্বালাতে **স্লাইডারটি ডানে টানুন**।",
     "howSmoke": "ফোন কাত করুন বা **স্ক্রিনে সোয়াইপ** করে ধোঁয়া ঘোরান। ছাই নিজে থেকেই ঝরে পড়বে।",
     "howAudio": "শেষে মৃদু **সিংগিং বোল** বাজবে। আগে **শব্দ শুনুন** চেপে দেখে নিন।",
     "howPrivacy": "**১০০% অফলাইন** ও বাহ্যিক রিসোর্সমুক্ত। সব পছন্দ কেবল এই ডিভাইসেই থাকে।",
     "errorFallback": "কিছু ভুল হয়েছে।",
     "reloadReset": "রিসেট ও রিলোড",
-    "recoveredNote": "আগের সেশন ফিরেছে"
+    "recoveredNote": "আগের সেশন ফিরেছে",
+    "hintBurningOnce": "বাকি সময় দেখতে ট্যাপ করুন · ধোঁয়া সরাতে সোয়াইপ করুন",
+    "doneCountSummary": "আজ {today}তম · মোট {total}টি",
+    "shareMoment": "এই মুহূর্তটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1145,13 +1190,16 @@ const messages = {
     "tiltUnsupported": "Sensor tidak tersedia; geser layar",
     "prefWakeLabel": "Biarkan layar menyala",
     "howTitle": "Cara pakai",
-    "howLight": "Pilih **5, 15, 30, atau 45 menit**, lalu **geser tuas ke kanan** untuk menyalakan.",
+    "howLight": "Pilih **5, 15, 25, 30, atau 45 menit**, lalu **geser tuas ke kanan** untuk menyalakan.",
     "howSmoke": "Miringkan ponsel atau **usap layar** untuk mengarahkan asap. Abu jatuh sendiri secara alami.",
     "howAudio": "**Mangkuk bernyanyi** berbunyi lembut saat selesai. Coba lewat **Uji suara** terlebih dahulu.",
     "howPrivacy": "**100% luring** tanpa sumber daya luar. Pengaturan tersimpan hanya di perangkat ini.",
     "errorFallback": "Terjadi kesalahan.",
     "reloadReset": "Atur ulang & muat ulang",
-    "recoveredNote": "Sesi dilanjutkan"
+    "recoveredNote": "Sesi dilanjutkan",
+    "hintBurningOnce": "Ketuk untuk lihat sisa waktu · geser untuk gerakkan asap",
+    "doneCountSummary": "Ke-{today} hari ini · total {total}",
+    "shareMoment": "Bagikan momen ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1217,13 +1265,16 @@ const messages = {
     "tiltUnsupported": "Không có cảm biến; hãy vuốt màn hình",
     "prefWakeLabel": "Giữ màn hình sáng",
     "howTitle": "Cách sử dụng",
-    "howLight": "Chọn **5, 15, 30 hoặc 45 phút**, rồi **trượt thanh sang phải** (hoặc vuốt qua đầu hương) để thắp.",
+    "howLight": "Chọn **5, 15, 25, 30 hoặc 45 phút**, rồi **trượt thanh sang phải** (hoặc vuốt qua đầu hương) để thắp.",
     "howSmoke": "Nghiêng điện thoại hoặc **vuốt trên màn hình** để đổi hướng khói. Tàn hương tự rơi nhẹ nhàng.",
     "howAudio": "Tiếng **chuông xoay** dịu nhẹ vang lên khi hương tàn. Hãy thử trước bằng **Nghe thử chuông**.",
     "howPrivacy": "Chạy **ngoại tuyến 100%**, không tải tài nguyên ngoài. Tùy chọn chỉ lưu trên thiết bị này.",
     "errorFallback": "Đã xảy ra lỗi.",
     "reloadReset": "Đặt lại và tải lại",
-    "recoveredNote": "Đã tiếp tục phiên trước"
+    "recoveredNote": "Đã tiếp tục phiên trước",
+    "hintBurningOnce": "Chạm để xem thời gian · vuốt để lay làn khói",
+    "doneCountSummary": "Nén thứ {today} hôm nay · tổng {total}",
+    "shareMoment": "Chia sẻ khoảnh khắc này"
   },
   "th": {
     "name": "ไทย",
@@ -1289,15 +1340,19 @@ const messages = {
     "tiltUnsupported": "ไม่พบเซนเซอร์ โปรดปัดหน้าจอ",
     "prefWakeLabel": "เปิดหน้าจอค้างไว้",
     "howTitle": "วิธีใช้งาน",
-    "howLight": "เลือก **5, 15, 30 หรือ 45 นาที** แล้ว **เลื่อนแถบไปทางขวา** เพื่อจุดธูป",
+    "howLight": "เลือก **5, 15, 25, 30 หรือ 45 นาที** แล้ว **เลื่อนแถบไปทางขวา** เพื่อจุดธูป",
     "howSmoke": "เอียงโทรศัพท์หรือ **ปัดบนหน้าจอ** เพื่อเปลี่ยนทิศควัน เถ้าธูปจะค่อย ๆ หล่นลงเอง",
     "howAudio": "เมื่อธูปหมดจะมีเสียง **ขันทิเบต** แผ่วเบา ลองกด **ลองฟังเสียง** เพื่อเช็กก่อนได้",
     "howPrivacy": "ทำงาน **ออฟไลน์ 100%** ไม่มีทรัพยากรภายนอก การตั้งค่าเก็บไว้เฉพาะบนเครื่องนี้",
     "errorFallback": "เกิดข้อผิดพลาด",
     "reloadReset": "รีเซ็ตและโหลดใหม่",
-    "recoveredNote": "ดำเนินการต่อจากครั้งก่อน"
+    "recoveredNote": "ดำเนินการต่อจากครั้งก่อน",
+    "hintBurningOnce": "แตะเพื่อดูเวลาคร่าว ๆ · ปัดเพื่อพัดควัน",
+    "doneCountSummary": "วันนี้ดอกที่ {today} · สะสม {total} ดอก",
+    "shareMoment": "แชร์ช่วงเวลานี้"
   }
 };
+
 
 function matchLanguage(tag) {
   if (!tag) return;

@@ -1,7 +1,7 @@
 'use strict';
 
 // --- Pure simulation helpers (also importable/testable from tools/verify.mjs) ---
-const INCENSE_DURATIONS = [5, 15, 30, 45];
+const INCENSE_DURATIONS = [5, 15, 25, 30, 45];
 const STORAGE_KEY = 'incense-timer.state.v1';
 const LANG_KEY = 'incense-timer.language';
 const SHARE_URL = 'https://peterkuo.github.io/incense-timer/';
@@ -40,6 +40,12 @@ function shouldDropAsh(ashFraction, threshold, hasFallenRecently = false) {
   return ashFraction >= threshold;
 }
 
+function computeAshBaseProgress(progress, threshold) {
+  if (!Number.isFinite(progress) || !Number.isFinite(threshold) || threshold <= 0) return 0;
+  const p = clamp(progress, 0, 1);
+  return Math.floor(p / threshold) * threshold;
+}
+
 function defaultState() {
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -52,7 +58,8 @@ function defaultState() {
     keepAwake: true,
     todayDate: todayKey(),
     todayCount: 0,
-    totalCount: 0
+    totalCount: 0,
+    burnTipSeenCount: 0
   };
 }
 
@@ -76,7 +83,8 @@ function sanitizeState(raw) {
     keepAwake: typeof raw.keepAwake === 'boolean' ? raw.keepAwake : base.keepAwake,
     todayDate: today,
     todayCount: sameDay && Number.isInteger(raw.todayCount) && raw.todayCount >= 0 ? raw.todayCount : 0,
-    totalCount: Number.isInteger(raw.totalCount) && raw.totalCount >= 0 ? raw.totalCount : 0
+    totalCount: Number.isInteger(raw.totalCount) && raw.totalCount >= 0 ? raw.totalCount : 0,
+    burnTipSeenCount: Number.isInteger(raw.burnTipSeenCount) && raw.burnTipSeenCount >= 0 ? raw.burnTipSeenCount : 0
   };
 }
 
@@ -87,6 +95,7 @@ if (typeof module !== 'undefined') {
     computeBurnProgress,
     computeRemainingMs,
     shouldDropAsh,
+    computeAshBaseProgress,
     defaultState,
     sanitizeState
   };
@@ -223,7 +232,11 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     }
 
     if (state.phase === 'done') {
-      el('doneCount').textContent = state.todayCount > 0 ? t('doneCountToday', { n: state.todayCount }) : '';
+      if (state.totalCount > state.todayCount && state.todayCount > 0) {
+        el('doneCount').textContent = t('doneCountSummary', { today: state.todayCount, total: state.totalCount });
+      } else {
+        el('doneCount').textContent = state.todayCount > 0 ? t('doneCountToday', { n: state.todayCount }) : '';
+      }
     }
 
     updateEmberHint();
@@ -263,15 +276,34 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     if (!langChoice) translate();
   });
 
-  // --- Toast feedback (zero layout shift, auto-fades in ~1.8s) ---
+  // --- Toast feedback (R098 Top Layer via popover="manual", zero layout shift, auto-fades) ---
   const toastEl = el('statusToast');
   let toastTimer = null;
+  let toastHideTimer = null;
   function showToast(text, duration = 1850) {
     if (!toastEl) return;
     toastEl.textContent = text;
-    toastEl.classList.add('visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('visible'), duration);
+    clearTimeout(toastHideTimer);
+    if (typeof toastEl.showPopover === 'function') {
+      try {
+        if (toastEl.matches(':popover-open')) toastEl.hidePopover();
+        toastEl.showPopover();
+      } catch {}
+    }
+    toastEl.classList.add('visible');
+    toastTimer = setTimeout(() => {
+      toastEl.classList.remove('visible');
+      if (typeof toastEl.hidePopover === 'function') {
+        toastHideTimer = setTimeout(() => {
+          try {
+            if (!toastEl.classList.contains('visible') && toastEl.matches(':popover-open')) {
+              toastEl.hidePopover();
+            }
+          } catch {}
+        }, 240);
+      }
+    }, duration);
   }
 
   // --- Screen Wake Lock (strictly NO silent audio keep-alive) ---
@@ -473,6 +505,9 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   let laminarAccum = 0;
   let peekTimer = null;
   let peekVisible = false;
+  let burnTipShowTimer = null;
+  let burnTipHideTimer = null;
+  let burnTipActive = false;
   let extinguishArmed = false;
   let extinguishTimer = null;
   let awakeTimer = null;
@@ -492,12 +527,12 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   function geometry() {
     const isLandscapeShort = viewH <= 500 && viewW > viewH;
     const cx = viewW * 0.5;
-    const bottomReserve = isLandscapeShort ? 74 : (state.phase === 'ready' ? 148 : 112);
+    const bottomReserve = isLandscapeShort ? 58 : (state.phase === 'ready' ? 148 : 112);
     const bowlW = clamp(Math.min(viewW * 0.34, viewH * 0.24), 96, 178);
     const bowlH = bowlW * 0.43;
     const bowlRimY = viewH - bottomReserve - bowlH;
     const moundTopY = bowlRimY - bowlH * 0.14;
-    const maxStickH = clamp(bowlRimY - (isLandscapeShort ? 82 : 178), 110, Math.min(viewH * 0.46, 360));
+    const maxStickH = clamp(bowlRimY - (isLandscapeShort ? 68 : 178), 100, Math.min(viewH * 0.46, 360));
     const stickW = clamp(bowlW * 0.036, 4.2, 6.2);
     const ashLen = state.phase === 'burning'
       ? Math.max(0, (burnProgress - ashBaseProgress) * maxStickH)
@@ -816,22 +851,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       ctx.restore();
     }
 
-    // 3. Soft ready-state swipe guide arc near the incense tip
-    if (state.phase === 'ready') {
-      const tipY = g.moundTopY - g.maxStickH;
-      const pulse = reducedMotion ? 0.25 : 0.18 + Math.sin(simTime * 1.9) * 0.08;
-      ctx.save();
-      ctx.strokeStyle = `rgba(216, 134, 88, ${pulse.toFixed(3)})`;
-      ctx.lineWidth = 1.25;
-      ctx.setLineDash([4, 6]);
-      ctx.beginPath();
-      ctx.moveTo(g.cx - 48, tipY - 8);
-      ctx.quadraticCurveTo(g.cx, tipY - 22, g.cx + 48, tipY - 8);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 4. Unburnt wooden incense stick
+    // 3. Unburnt wooden incense stick
     if (g.stickH > 0.5) {
       const x = g.cx - g.stickW * 0.5;
       const stickGrad = ctx.createLinearGradient(x, 0, x + g.stickW, 0);
@@ -1025,10 +1045,38 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   }
 
   // --- UI Phase Transitions ---
+  function clearBurnTip() {
+    clearTimeout(burnTipShowTimer);
+    clearTimeout(burnTipHideTimer);
+    burnTipActive = false;
+    const hint = el('emberHint');
+    if (hint) {
+      hint.classList.remove('visible');
+      hint.textContent = '';
+    }
+  }
+
+  function scheduleOnceBurnTip() {
+    clearBurnTip();
+    if (state.burnTipSeenCount >= 2) return;
+    state.burnTipSeenCount += 1;
+    saveState();
+    burnTipShowTimer = setTimeout(() => {
+      if (state.phase !== 'burning') return;
+      burnTipActive = true;
+      updateEmberHint();
+      burnTipHideTimer = setTimeout(() => {
+        burnTipActive = false;
+        updateEmberHint();
+      }, 3200);
+    }, 900);
+  }
+
   function updateEmberHint() {
     const hint = el('emberHint');
-    if (state.phase === 'ready') {
-      hint.textContent = t('hintReady');
+    if (!hint) return;
+    if (state.phase === 'burning' && burnTipActive) {
+      hint.textContent = t('hintBurningOnce');
       hint.classList.add('visible');
     } else {
       hint.textContent = '';
@@ -1110,6 +1158,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     }
     playIgniteSoftSound();
     requestWakeLock();
+    scheduleOnceBurnTip();
     if (state.tiltEnabled && !tiltAttached) {
       attachTiltListener(false);
     }
@@ -1118,6 +1167,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
   function finishIncense(silent = false) {
     if (state.phase === 'done') return;
+    clearBurnTip();
     state.phase = 'done';
     state.startedAtMs = null;
     burnProgress = 1;
@@ -1135,6 +1185,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   }
 
   function extinguishIncense() {
+    clearBurnTip();
     state.phase = 'ready';
     state.startedAtMs = null;
     burnProgress = 0;
@@ -1230,14 +1281,11 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     try { igniteTrack.releasePointerCapture(e.pointerId); } catch {}
     if (slideRatio >= 0.65) {
       lightIncense();
-    } else if (!slideMoved) {
-      // Gentle accessibility nudge: click also works on track/keyboard when rapid-tapping or desktop clicking
-      applySlideRatio(0.32);
-      setTimeout(() => {
-        if (state.phase === 'ready' && !slideDragging) lightIncense();
-      }, 120);
     } else {
       resetSlideTrack();
+      if (!slideMoved) {
+        showToast(t('slideAria'), 1600);
+      }
     }
   }
   igniteTrack.addEventListener('pointerup', endSlide);
@@ -1256,11 +1304,13 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   let lastTouchX = 0;
   let lastTouchY = 0;
   let touchStartX = 0;
+  let touchStartY = 0;
   let touchMovedDist = 0;
 
   touchArea.addEventListener('pointerdown', e => {
     touchActive = true;
     touchStartX = e.clientX;
+    touchStartY = e.clientY;
     lastTouchX = e.clientX;
     lastTouchY = e.clientY;
     touchMovedDist = 0;
@@ -1283,7 +1333,11 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     touchActive = false;
     try { touchArea.releasePointerCapture(e.pointerId); } catch {}
     if (state.phase === 'ready' && Math.abs(e.clientX - touchStartX) >= 56) {
-      lightIncense();
+      const g = geometry();
+      const tipY = g.moundTopY - g.maxStickH;
+      if (Math.abs(touchStartY - tipY) <= 130 && Math.abs(touchStartX - g.cx) <= 160) {
+        lightIncense();
+      }
     } else if (state.phase === 'burning' && touchMovedDist < 12) {
       revealTimePeek();
     }
@@ -1294,6 +1348,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   // Burning controls
   el('soundToggle').addEventListener('click', () => {
     state.soundEnabled = !state.soundEnabled;
+    if (state.soundEnabled) {
+      // Unlock AudioContext inside user gesture so mid-burn unmute still rings singing bowl
+      if (ensureAudioCtx()) scheduleAudioSuspend(1500);
+    }
     saveState();
     syncPanels();
     showToast(state.soundEnabled ? t('soundOn') : t('soundOff'));
@@ -1328,6 +1386,9 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
   el('prefSound').addEventListener('change', e => {
     state.soundEnabled = e.target.checked;
+    if (state.soundEnabled) {
+      if (ensureAudioCtx()) scheduleAudioSuspend(1500);
+    }
     saveState();
     refreshDynamicLabels();
   });
@@ -1435,7 +1496,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     }
   }
 
-  el('shareBtn').addEventListener('click', async () => {
+  async function triggerShare() {
     const shareUrl = SHARE_URL;
     if (navigator.share) {
       try {
@@ -1450,7 +1511,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       }
     }
     await copyShareUrlFallback(shareUrl);
-  });
+  }
+
+  el('shareBtn').addEventListener('click', triggerShare);
+  el('doneShareBtn').addEventListener('click', triggerShare);
 
   // Escape Hatch in-place self-recovery (stays purely static in offline copies)
   el('reloadBtn').addEventListener('click', () => {
@@ -1477,7 +1541,13 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       if (state.phase === 'burning') {
         burnProgress = computeBurnProgress(state.startedAtMs, state.minutes * 60_000, Date.now());
         if (burnProgress >= 1) finishIncense(false);
-        else requestWakeLock();
+        else {
+          const threshold = ashThresholdForMinutes(state.minutes);
+          if (burnProgress - ashBaseProgress >= threshold) {
+            ashBaseProgress = computeAshBaseProgress(burnProgress, threshold);
+          }
+          requestWakeLock();
+        }
       }
       drawScene();
       startLoop();
@@ -1500,15 +1570,22 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   resizeCanvas();
   translate();
 
+  // Honest iOS tilt state on relaunch: iOS requires a fresh user gesture for DeviceOrientation permission
+  if (state.tiltEnabled && typeof DeviceOrientationEvent?.requestPermission === 'function') {
+    state.tiltEnabled = false;
+    saveState();
+  }
+
   // Resume burning session accurately if reloaded mid-stick
   if (state.phase === 'burning') {
     burnProgress = computeBurnProgress(state.startedAtMs, state.minutes * 60_000, Date.now());
     if (burnProgress >= 1) {
       finishIncense(true);
     } else {
+      ashBaseProgress = computeAshBaseProgress(burnProgress, ashThresholdForMinutes(state.minutes));
       requestWakeLock();
       showToast(t('recoveredNote'), 2200);
-      if (state.tiltEnabled && typeof DeviceOrientationEvent?.requestPermission !== 'function') {
+      if (state.tiltEnabled) {
         attachTiltListener(false);
       }
     }

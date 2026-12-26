@@ -41,7 +41,6 @@
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -56,13 +55,14 @@
       <p id="timePeek" class="time-peek" dir="ltr" aria-live="polite"></p>
     </div>
 
-    <div id="statusToast" class="status-toast" role="status" aria-live="polite"></div>
+    <div id="statusToast" class="status-toast" popover="manual" role="status" aria-live="polite"></div>
 
     <section id="controls" class="controls" aria-label="Incense controls">
       <div id="readyPanel" class="panel ready-panel">
         <div id="durationGroup" class="duration-group" role="radiogroup" aria-label="Burn duration">
           <button type="button" class="dur-btn" data-minutes="5" role="radio" aria-checked="false">5</button>
           <button type="button" class="dur-btn active" data-minutes="15" role="radio" aria-checked="true">15</button>
+          <button type="button" class="dur-btn" data-minutes="25" role="radio" aria-checked="false">25</button>
           <button type="button" class="dur-btn" data-minutes="30" role="radio" aria-checked="false">30</button>
           <button type="button" class="dur-btn" data-minutes="45" role="radio" aria-checked="false">45</button>
         </div>
@@ -96,6 +96,7 @@
         <p id="doneMessage" class="done-message" data-text="doneTitle">Incense spent</p>
         <p id="doneCount" class="done-count"></p>
         <button id="relight" type="button" class="primary-btn" data-text="relight">Light another</button>
+        <button id="doneShareBtn" type="button" class="text-link-btn" data-text="shareMoment">Share this moment</button>
       </div>
     </section>
   </main>
@@ -119,6 +120,10 @@
 
     <section class="prefs-section" aria-labelledby="prefsHeading">
       <h3 id="prefsHeading" data-text="prefsTitle">Preferences</h3>
+      <label class="pref-row pref-select-row" for="language">
+        <span data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
       <label class="pref-row">
         <span data-text="prefSoundLabel">Singing bowl chime</span>
         <input id="prefSound" type="checkbox" checked>

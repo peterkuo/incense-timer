@@ -3,7 +3,7 @@
 Live site: [https://peterkuo.github.io/incense-timer/](https://peterkuo.github.io/incense-timer/)
 App directory: [https://peterkuo.github.io/webApps/](https://peterkuo.github.io/webApps/)
 
-A quiet, minimalist incense stick timer designed for phones, tablets, and desktops. Choose **5, 15, 30, or 45 minutes**, slide to light the tip, and let the breathing ember and drifting wisps of smoke mark time without clock anxiety.
+A quiet, minimalist incense stick timer designed for phones, tablets, and desktops. Choose **5, 15, 25, 30, or 45 minutes**, slide to light the tip, and let the breathing ember and drifting wisps of smoke mark time without clock anxiety.
 
 ## Highlights
 

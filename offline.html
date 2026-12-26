@@ -189,12 +189,16 @@ button:disabled {
 }
 
 #language {
-  min-width: max(7.4rem, 112px);
-  max-width: min(44vw, 12.5rem);
+  min-width: 8.5rem;
+  max-width: min(56vw, 13rem);
   white-space: nowrap;
   font-size: 0.92rem;
   padding-inline: 10px 8px;
-  background: rgba(25, 22, 18, 0.76);
+  background: var(--surface);
+}
+
+.pref-select-row {
+  margin-bottom: 4px;
 }
 
 #help {
@@ -271,6 +275,8 @@ button:disabled {
 
 .status-toast {
   position: fixed;
+  inset: auto;
+  margin: 0;
   left: 50%;
   bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + 132px);
   transform: translate(-50%, 6px);
@@ -286,6 +292,10 @@ button:disabled {
   pointer-events: none;
   transition: opacity 220ms ease, transform 220ms ease;
   z-index: 20;
+}
+
+.status-toast:popover-open {
+  display: block;
 }
 
 .status-toast.visible {
@@ -316,8 +326,8 @@ button:disabled {
 
 .duration-group {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
   width: 100%;
 }
 
@@ -386,12 +396,12 @@ button:disabled {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: linear-gradient(145deg, #3c2a21, #271b15);
-  border: 1px solid rgba(216, 100, 58, 0.65);
-  color: #f09567;
+  background: #2a211b;
+  border: 1px solid rgba(216, 100, 58, 0.58);
+  color: #e68d60;
   display: grid;
   place-items: center;
-  box-shadow: 0 0 14px rgba(216, 100, 58, 0.25);
+  box-shadow: none;
   pointer-events: none;
   will-change: transform;
 }
@@ -480,6 +490,22 @@ button:disabled {
 .primary-btn:hover {
   background: #e17249;
   border-color: #e17249;
+}
+
+.text-link-btn {
+  min-height: var(--tap-min);
+  padding: 6px 14px;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  letter-spacing: 0.04em;
+}
+
+.text-link-btn:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
 }
 
 /* Mobile landscape: compact bottom single row so incense & smoke breathe freely */
@@ -820,7 +846,6 @@ pre {
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -835,13 +860,14 @@ pre {
       <p id="timePeek" class="time-peek" dir="ltr" aria-live="polite"></p>
     </div>
 
-    <div id="statusToast" class="status-toast" role="status" aria-live="polite"></div>
+    <div id="statusToast" class="status-toast" popover="manual" role="status" aria-live="polite"></div>
 
     <section id="controls" class="controls" aria-label="Incense controls">
       <div id="readyPanel" class="panel ready-panel">
         <div id="durationGroup" class="duration-group" role="radiogroup" aria-label="Burn duration">
           <button type="button" class="dur-btn" data-minutes="5" role="radio" aria-checked="false">5</button>
           <button type="button" class="dur-btn active" data-minutes="15" role="radio" aria-checked="true">15</button>
+          <button type="button" class="dur-btn" data-minutes="25" role="radio" aria-checked="false">25</button>
           <button type="button" class="dur-btn" data-minutes="30" role="radio" aria-checked="false">30</button>
           <button type="button" class="dur-btn" data-minutes="45" role="radio" aria-checked="false">45</button>
         </div>
@@ -875,6 +901,7 @@ pre {
         <p id="doneMessage" class="done-message" data-text="doneTitle">Incense spent</p>
         <p id="doneCount" class="done-count"></p>
         <button id="relight" type="button" class="primary-btn" data-text="relight">Light another</button>
+        <button id="doneShareBtn" type="button" class="text-link-btn" data-text="shareMoment">Share this moment</button>
       </div>
     </section>
   </main>
@@ -898,6 +925,10 @@ pre {
 
     <section class="prefs-section" aria-labelledby="prefsHeading">
       <h3 id="prefsHeading" data-text="prefsTitle">Preferences</h3>
+      <label class="pref-row pref-select-row" for="language">
+        <span data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
       <label class="pref-row">
         <span data-text="prefSoundLabel">Singing bowl chime</span>
         <input id="prefSound" type="checkbox" checked>
@@ -957,7 +988,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1027,13 +1058,16 @@ const messages = {
     "tiltUnsupported": "Tilt sensor unavailable — swipe to guide smoke",
     "prefWakeLabel": "Keep screen awake",
     "howTitle": "How to use",
-    "howLight": "Choose **5, 15, 30, or 45 minutes**, then **slide the switch** (or swipe across the incense tip) to light it.",
+    "howLight": "Choose **5, 15, 25, 30, or 45 minutes**, then **slide the switch** (or swipe across the incense tip) to light it.",
     "howSmoke": "Tilt your phone gently or **drag across the screen** to sway the smoke. Ash lengthens and falls softly on its own. No countdown is shown unless you turn it on.",
     "howAudio": "A soft **singing bowl** rings when the stick finishes. Lock screen, background tabs, or a silent switch may hush browser audio; use **Preview bowl** above to check first. No silent audio is used to keep the screen awake.",
     "howPrivacy": "Works **100% offline** with zero external resources. Your preferences and today’s count stay solely on this device.",
     "errorFallback": "Something went wrong.",
     "reloadReset": "Reset & reload",
-    "recoveredNote": "Session resumed"
+    "recoveredNote": "Session resumed",
+    "hintBurningOnce": "Tap to glimpse time · swipe to sway smoke",
+    "doneCountSummary": "Stick #{today} today · {total} total",
+    "shareMoment": "Share this moment"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1099,13 +1133,16 @@ const messages = {
     "tiltUnsupported": "此裝置不支援微傾感應，可滑動撥煙",
     "prefWakeLabel": "燃燒時保持螢幕常亮",
     "howTitle": "使用方式",
-    "howLight": "先選擇 **5、15、30 或 45 分鐘**，再**向右滑動點火條**（或直接滑過香頭）即可燃香。",
+    "howLight": "先選擇 **5、15、25、30 或 45 分鐘**，再**向右滑動點火條**（或直接滑過香頭）即可燃香。",
     "howSmoke": "輕傾手機或**用手指在畫面上左右撥動**，就能改變細煙飄向；香灰會隨時間變長並自然斷落。預設**不顯示倒數數字**，避免計時焦慮。",
     "howAudio": "燃盡時會響起極淡的**頌缽收尾音**。鎖屏、切到背景或手機靜音鍵可能讓瀏覽器無法發聲，建議先按上方「**試聽頌缽**」確認。本工具**不使用**無聲音訊防止休眠。",
     "howPrivacy": "全程 **100% 離線運作**、零外部資源。偏好設定與今日炷數**僅保存在本機**，不會上傳。",
     "errorFallback": "發生未預期的錯誤。",
     "reloadReset": "重設並重新載入",
-    "recoveredNote": "已接續前一炷香"
+    "recoveredNote": "已接續前一炷香",
+    "hintBurningOnce": "輕觸可看約略餘時 · 滑動可撥煙",
+    "doneCountSummary": "今日第 {today} 炷 · 累計 {total} 炷",
+    "shareMoment": "分享此刻"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1171,13 +1208,16 @@ const messages = {
     "tiltUnsupported": "此设备不支持微倾感应，可滑动拨烟",
     "prefWakeLabel": "燃烧时保持屏幕常亮",
     "howTitle": "使用方式",
-    "howLight": "先选择 **5、15、30 或 45 分钟**，再**向右滑动点火条**（或直接滑过香头）即可燃香。",
+    "howLight": "先选择 **5、15、25、30 或 45 分钟**，再**向右滑动点火条**（或直接滑过香头）即可燃香。",
     "howSmoke": "轻倾手机或**用手指在画面上左右拨动**，就能改变细烟飘向；香灰会随时间变长并自然断落。默认**不显示倒数数字**，避免计时焦虑。",
     "howAudio": "燃尽时会响起极淡的**颂钵收尾音**。锁屏、切到后台或静音键可能影响浏览器发声，建议先点上方“**试听颂钵**”确认。本工具**不使用**无声音频防止休眠。",
     "howPrivacy": "全程 **100% 离线运行**、零外部资源。偏好设置与今日炷数**仅保存在本地**，不会上传。",
     "errorFallback": "发生意外错误。",
     "reloadReset": "重置并重新加载",
-    "recoveredNote": "已接续前一炷香"
+    "recoveredNote": "已接续前一炷香",
+    "hintBurningOnce": "轻触可看约略余时 · 滑动可拨烟",
+    "doneCountSummary": "今日第 {today} 炷 · 累计 {total} 炷",
+    "shareMoment": "分享此刻"
   },
   "ja": {
     "name": "日本語",
@@ -1243,13 +1283,16 @@ const messages = {
     "tiltUnsupported": "傾きセンサー非対応。なぞって煙を動かせます",
     "prefWakeLabel": "燃焼中は画面を点灯維持",
     "howTitle": "使い方",
-    "howLight": "**5・15・30・45 分**から選び、**下のスライダーを右へ滑らせる**（または先端をなぞる）と火が点きます。",
+    "howLight": "**5・15・25・30・45 分**から選び、**下のスライダーを右へ滑らせる**（または先端をなぞる）と火が点きます。",
     "howSmoke": "端末を少し傾けるか**画面を左右になぞる**と煙が流れます。灰は伸びて自然に落ち、既定では**数字を表示しません**。",
     "howAudio": "燃え尽きると淡い**シンギングボウル**が鳴ります。マナーモードや画面ロック中は鳴らないことがあるため、「**音を試し聴き**」で確認してください。無音オーディオによる常時点灯は行いません。",
     "howPrivacy": "**完全オフライン**で動作し、外部通信はゼロ。設定と本日の本数は**端末内のみ**に保存されます。",
     "errorFallback": "問題が発生しました。",
     "reloadReset": "リセットして再読み込み",
-    "recoveredNote": "前回の線香を再開しました"
+    "recoveredNote": "前回の線香を再開しました",
+    "hintBurningOnce": "タップで残り目安 · スワイプで煙を揺らす",
+    "doneCountSummary": "今日 {today} 本目 · 累計 {total} 本",
+    "shareMoment": "このひとときを共有"
   },
   "ko": {
     "name": "한국어",
@@ -1315,13 +1358,16 @@ const messages = {
     "tiltUnsupported": "기울기 센서를 사용할 수 없습니다. 밀어서 조절하세요",
     "prefWakeLabel": "타는 동안 화면 유지",
     "howTitle": "사용 방법",
-    "howLight": "**5, 15, 30, 45분** 중 고른 뒤 **아래 막대를 오른쪽으로 밀어**(또는 향 끝을 스쳐) 불을 붙입니다.",
+    "howLight": "**5, 15, 25, 30, 45분** 중 고른 뒤 **아래 막대를 오른쪽으로 밀어**(또는 향 끝을 스쳐) 불을 붙입니다.",
     "howSmoke": "휴대폰을 살짝 기울이거나 **화면을 좌우로 밀어** 연기를 흐르게 할 수 있습니다. 재는 길어지며 자연스럽게 떨어집니다.",
     "howAudio": "다 타면 잔잔한 **싱잉볼**이 울립니다. 잠금 화면이나 무음 모드에서는 소리가 들리지 않을 수 있으니 ‘**소리 미리 듣기**’로 확인하세요.",
     "howPrivacy": "**100% 오프라인**으로 동작하며 외부 리소스를 불러오지 않습니다. 설정과 기록은 **이 기기**에만 저장됩니다.",
     "errorFallback": "문제가 발생했습니다.",
     "reloadReset": "초기화 후 새로고침",
-    "recoveredNote": "이전 향을 이어갑니다"
+    "recoveredNote": "이전 향을 이어갑니다",
+    "hintBurningOnce": "탭하여 남은 시간 보기 · 스와이프로 연기 흔들기",
+    "doneCountSummary": "오늘 {today}번째 · 누적 {total}개",
+    "shareMoment": "이 순간 공유"
   },
   "es": {
     "name": "Español",
@@ -1387,13 +1433,16 @@ const messages = {
     "tiltUnsupported": "Sensor no disponible; desliza para guiar el humo",
     "prefWakeLabel": "Mantener pantalla encendida",
     "howTitle": "Cómo usar",
-    "howLight": "Elige **5, 15, 30 o 45 minutos** y **desliza el control** (o cruza la punta) para encender.",
+    "howLight": "Elige **5, 15, 25, 30 o 45 minutos** y **desliza el control** (o cruza la punta) para encender.",
     "howSmoke": "Inclina el teléfono o **desliza en la pantalla** para desviar el humo. La ceniza cae suavemente sola; **no hay cuenta atrás visible** salvo que la actives.",
     "howAudio": "Un **cuenco tibetano** suena suavemente al finalizar. El silencio o el bloqueo pueden silenciarlo; usa **Probar cuenco** primero.",
     "howPrivacy": "Funciona **100 % sin conexión**. Tus ajustes y el recuento diario permanecen en este dispositivo.",
     "errorFallback": "Algo salió mal.",
     "reloadReset": "Restablecer y recargar",
-    "recoveredNote": "Sesión reanudada"
+    "recoveredNote": "Sesión reanudada",
+    "hintBurningOnce": "Toca para ver el tiempo · desliza para mover el humo",
+    "doneCountSummary": "Varilla n.º {today} hoy · {total} en total",
+    "shareMoment": "Compartir este momento"
   },
   "pt": {
     "name": "Português",
@@ -1459,13 +1508,16 @@ const messages = {
     "tiltUnsupported": "Sensor indisponível; deslize para guiar",
     "prefWakeLabel": "Manter tela ligada",
     "howTitle": "Como usar",
-    "howLight": "Escolha **5, 15, 30 ou 45 minutos** e **deslize a barra** (ou passe sobre a ponta) para acender.",
+    "howLight": "Escolha **5, 15, 25, 30 ou 45 minutos** e **deslize a barra** (ou passe sobre a ponta) para acender.",
     "howSmoke": "Incline o celular ou **arraste na tela** para guiar a fumaça. A cinza cresce e cai sozinha.",
     "howAudio": "Uma **tigela tibetana** toca ao terminar. O modo silencioso pode abafar o som; teste com **Testar som**.",
     "howPrivacy": "Funciona **100% offline**, sem recursos externos. Seus dados ficam só neste aparelho.",
     "errorFallback": "Algo deu errado.",
     "reloadReset": "Redefinir e recarregar",
-    "recoveredNote": "Sessão retomada"
+    "recoveredNote": "Sessão retomada",
+    "hintBurningOnce": "Toque para ver o tempo · arraste para mover a fumaça",
+    "doneCountSummary": "Vareta #{today} hoje · {total} no total",
+    "shareMoment": "Compartilhar este momento"
   },
   "fr": {
     "name": "Français",
@@ -1531,13 +1583,16 @@ const messages = {
     "tiltUnsupported": "Capteur indisponible ; glissez sur l’écran",
     "prefWakeLabel": "Garder l’écran allumé",
     "howTitle": "Mode d'emploi",
-    "howLight": "Choisissez **5, 15, 30 ou 45 minutes**, puis **glissez le curseur** (ou effleurez le bout) pour allumer.",
+    "howLight": "Choisissez **5, 15, 25, 30 ou 45 minutes**, puis **glissez le curseur** (ou effleurez le bout) pour allumer.",
     "howSmoke": "Inclinez le téléphone ou **glissez sur l’écran** pour dévier la fumée. La cendre tombe d’elle-même.",
     "howAudio": "Un **bol chantant** résonne en fin de combustion. Le mode silencieux peut couper le son : essayez **Écouter le bol**.",
     "howPrivacy": "**100 % hors ligne**, sans ressource externe. Vos réglages restent sur cet appareil.",
     "errorFallback": "Une erreur est survenue.",
     "reloadReset": "Réinitialiser et recharger",
-    "recoveredNote": "Session reprise"
+    "recoveredNote": "Session reprise",
+    "hintBurningOnce": "Touchez pour voir le temps · glissez pour guider la fumée",
+    "doneCountSummary": "Bâton n°{today} aujourd’hui · {total} au total",
+    "shareMoment": "Partager cet instant"
   },
   "de": {
     "name": "Deutsch",
@@ -1603,13 +1658,16 @@ const messages = {
     "tiltUnsupported": "Kein Neigungssensor – bitte wischen",
     "prefWakeLabel": "Bildschirm aktiv lassen",
     "howTitle": "Anleitung",
-    "howLight": "Wähle **5, 15, 30 oder 45 Minuten** und **ziehe den Regler** (oder streiche über die Spitze) zum Anzünden.",
+    "howLight": "Wähle **5, 15, 25, 30 oder 45 Minuten** und **ziehe den Regler** (oder streiche über die Spitze) zum Anzünden.",
     "howSmoke": "Neige das Gerät oder **wische über den Bildschirm**, um den Rauch zu lenken. Die Asche fällt von selbst.",
     "howAudio": "Eine sanfte **Klangschale** ertönt am Ende. Stummschaltung oder Sperrbildschirm können den Ton dämpfen; teste mit **Ton testen**.",
     "howPrivacy": "**100 % offline**, ohne externe Dienste. Einstellungen bleiben nur auf diesem Gerät.",
     "errorFallback": "Etwas ist schiefgelaufen.",
     "reloadReset": "Zurücksetzen & neu laden",
-    "recoveredNote": "Sitzung fortgesetzt"
+    "recoveredNote": "Sitzung fortgesetzt",
+    "hintBurningOnce": "Tippen für Restzeit · Wischen bewegt den Rauch",
+    "doneCountSummary": "Heute Nr. {today} · {total} gesamt",
+    "shareMoment": "Diesen Moment teilen"
   },
   "it": {
     "name": "Italiano",
@@ -1675,13 +1733,16 @@ const messages = {
     "tiltUnsupported": "Sensore assente; scorri per guidare il fumo",
     "prefWakeLabel": "Tieni schermo acceso",
     "howTitle": "Come usare",
-    "howLight": "Scegli **5, 15, 30 o 45 minuti**, poi **scorri il cursore** (o sfiora la punta) per accendere.",
+    "howLight": "Scegli **5, 15, 25, 30 o 45 minuti**, poi **scorri il cursore** (o sfiora la punta) per accendere.",
     "howSmoke": "Inclina il telefono o **trascina sullo schermo** per deviare il fumo. La cenere cade naturalmente.",
     "howAudio": "Una **campana tibetana** suona dolcemente alla fine. Il silenzioso può attenuare il suono; usa **Ascolta prova**.",
     "howPrivacy": "**100% offline**, senza risorse esterne. Preferenze salvate solo sul dispositivo.",
     "errorFallback": "Si è verificato un errore.",
     "reloadReset": "Reimposta e ricarica",
-    "recoveredNote": "Sessione ripresa"
+    "recoveredNote": "Sessione ripresa",
+    "hintBurningOnce": "Tocca per il tempo residuo · scorri per muovere il fumo",
+    "doneCountSummary": "Bastoncino n. {today} oggi · {total} in totale",
+    "shareMoment": "Condividi questo momento"
   },
   "ru": {
     "name": "Русский",
@@ -1747,13 +1808,16 @@ const messages = {
     "tiltUnsupported": "Датчик недоступен — проведите по экрану",
     "prefWakeLabel": "Не гасить экран",
     "howTitle": "Как пользоваться",
-    "howLight": "Выберите **5, 15, 30 или 45 минут**, затем **потяните ползунок** или проведите по кончику.",
+    "howLight": "Выберите **5, 15, 25, 30 или 45 минут**, затем **потяните ползунок** или проведите по кончику.",
     "howSmoke": "Наклоняйте телефон или **проводите по экрану**, чтобы направлять дым. Пепел опадает сам.",
     "howAudio": "В конце звучит мягкая **поющая чаша**. Беззвучный режим может скрыть звук — проверьте кнопкой **Проверить звук**.",
     "howPrivacy": "**100% офлайн** без внешних ресурсов. Настройки хранятся только на устройстве.",
     "errorFallback": "Что-то пошло не так.",
     "reloadReset": "Сбросить и обновить",
-    "recoveredNote": "Сеанс продолжен"
+    "recoveredNote": "Сеанс продолжен",
+    "hintBurningOnce": "Нажмите для остатка времени · проведите, чтобы сдуть дым",
+    "doneCountSummary": "Сегодня №{today} · всего {total}",
+    "shareMoment": "Поделиться моментом"
   },
   "tr": {
     "name": "Türkçe",
@@ -1819,13 +1883,16 @@ const messages = {
     "tiltUnsupported": "Sensör yok; ekranda kaydırın",
     "prefWakeLabel": "Ekranı açık tut",
     "howTitle": "Nasıl kullanılır",
-    "howLight": "**5, 15, 30 veya 45 dakika** seçin ve yakmak için **çubuğu sağa kaydırın**.",
+    "howLight": "**5, 15, 25, 30 veya 45 dakika** seçin ve yakmak için **çubuğu sağa kaydırın**.",
     "howSmoke": "Telefonu eğin veya **ekranı sürükleyerek** dumanı yönlendirin. Kül kendiliğinden dökülür.",
     "howAudio": "Tütsü bitince yumuşak bir **ses çanağı** çalar. Önce **Sesi dene** ile kontrol edebilirsiniz.",
     "howPrivacy": "**%100 çevrimdışı** çalışır. Ayarlar yalnızca bu cihazda kalır.",
     "errorFallback": "Bir sorun oluştu.",
     "reloadReset": "Sıfırla ve yenile",
-    "recoveredNote": "Oturum sürdü"
+    "recoveredNote": "Oturum sürdü",
+    "hintBurningOnce": "Kalan süre için dokun · dumanı yönlendirmek için kaydır",
+    "doneCountSummary": "Bugün {today}. · toplam {total}",
+    "shareMoment": "Bu anı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -1891,13 +1958,16 @@ const messages = {
     "tiltUnsupported": "المستشعر غير متاح؛ اسحب على الشاشة",
     "prefWakeLabel": "إبقاء الشاشة مضاءة",
     "howTitle": "طريقة الاستخدام",
-    "howLight": "اختر **5 أو 15 أو 30 أو 45 دقيقة**، ثم **اسحب الشريط** أو مرّر فوق طرف العود للإشعال.",
+    "howLight": "اختر **5 أو 15 أو 25 أو 30 أو 45 دقيقة**، ثم **اسحب الشريط** أو مرّر فوق طرف العود للإشعال.",
     "howSmoke": "أمل الهاتف أو **اسحب على الشاشة** لتوجيه الدخان. ينمو الرماد ويسقط بلطف دون عدّاد مزعج.",
     "howAudio": "يرنّ **الوعاء التبتّي** بلطف عند الانتهاء. جرّب الصوت مسبقًا عبر **تجربة الصوت**.",
     "howPrivacy": "يعمل **دون اتصال 100%** وبلا أي موارد خارجية. تبقى الإعدادات على جهازك فقط.",
     "errorFallback": "حدث خطأ غير متوقع.",
     "reloadReset": "إعادة الضبط والتحميل",
-    "recoveredNote": "تم استئناف الجلسة"
+    "recoveredNote": "تم استئناف الجلسة",
+    "hintBurningOnce": "انقر لمعرفة الوقت المتبقي · اسحب لتحريك الدخان",
+    "doneCountSummary": "اليوم رقم {today} · الإجمالي {total}",
+    "shareMoment": "مشاركة هذه اللحظة"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1963,13 +2033,16 @@ const messages = {
     "tiltUnsupported": "सेंसर उपलब्ध नहीं; स्वाइप करें",
     "prefWakeLabel": "स्क्रीन चालू रखें",
     "howTitle": "कैसे उपयोग करें",
-    "howLight": "**5, 15, 30 या 45 मिनट** चुनें, फिर जलाने के लिए **स्लाइडर दाएँ खींचें**।",
+    "howLight": "**5, 15, 25, 30 या 45 मिनट** चुनें, फिर जलाने के लिए **स्लाइडर दाएँ खींचें**।",
     "howSmoke": "फ़ोन झुकाएँ या **स्क्रीन पर स्वाइप** कर धुएँ को दिशा दें। राख अपने आप गिरती है।",
     "howAudio": "समाप्त होने पर धीमी **सिंगिंग बाउल** ध्वनि बजती है। पहले **ध्वनि सुनें** से जाँच लें।",
     "howPrivacy": "**100% ऑफ़लाइन** काम करता है। सेटिंग्स केवल इसी डिवाइस पर रहती हैं।",
     "errorFallback": "कुछ गलत हो गया।",
     "reloadReset": "रीसेट और रीलोड करें",
-    "recoveredNote": "सत्र फिर शुरू हुआ"
+    "recoveredNote": "सत्र फिर शुरू हुआ",
+    "hintBurningOnce": "शेष समय देखने को टैप करें · धुआँ हिलाने को स्वाइप करें",
+    "doneCountSummary": "आज {today}वीं · कुल {total}",
+    "shareMoment": "यह पल साझा करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -2035,13 +2108,16 @@ const messages = {
     "tiltUnsupported": "সেন্সর নেই; সোয়াইপ করুন",
     "prefWakeLabel": "স্ক্রিন জেগে রাখুন",
     "howTitle": "ব্যবহারবিধি",
-    "howLight": "**5, 15, 30 বা 45 মিনিট** বেছে নিয়ে জ্বালাতে **স্লাইডারটি ডানে টানুন**।",
+    "howLight": "**5, 15, 25, 30 বা 45 মিনিট** বেছে নিয়ে জ্বালাতে **স্লাইডারটি ডানে টানুন**।",
     "howSmoke": "ফোন কাত করুন বা **স্ক্রিনে সোয়াইপ** করে ধোঁয়া ঘোরান। ছাই নিজে থেকেই ঝরে পড়বে।",
     "howAudio": "শেষে মৃদু **সিংগিং বোল** বাজবে। আগে **শব্দ শুনুন** চেপে দেখে নিন।",
     "howPrivacy": "**১০০% অফলাইন** ও বাহ্যিক রিসোর্সমুক্ত। সব পছন্দ কেবল এই ডিভাইসেই থাকে।",
     "errorFallback": "কিছু ভুল হয়েছে।",
     "reloadReset": "রিসেট ও রিলোড",
-    "recoveredNote": "আগের সেশন ফিরেছে"
+    "recoveredNote": "আগের সেশন ফিরেছে",
+    "hintBurningOnce": "বাকি সময় দেখতে ট্যাপ করুন · ধোঁয়া সরাতে সোয়াইপ করুন",
+    "doneCountSummary": "আজ {today}তম · মোট {total}টি",
+    "shareMoment": "এই মুহূর্তটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -2107,13 +2183,16 @@ const messages = {
     "tiltUnsupported": "Sensor tidak tersedia; geser layar",
     "prefWakeLabel": "Biarkan layar menyala",
     "howTitle": "Cara pakai",
-    "howLight": "Pilih **5, 15, 30, atau 45 menit**, lalu **geser tuas ke kanan** untuk menyalakan.",
+    "howLight": "Pilih **5, 15, 25, 30, atau 45 menit**, lalu **geser tuas ke kanan** untuk menyalakan.",
     "howSmoke": "Miringkan ponsel atau **usap layar** untuk mengarahkan asap. Abu jatuh sendiri secara alami.",
     "howAudio": "**Mangkuk bernyanyi** berbunyi lembut saat selesai. Coba lewat **Uji suara** terlebih dahulu.",
     "howPrivacy": "**100% luring** tanpa sumber daya luar. Pengaturan tersimpan hanya di perangkat ini.",
     "errorFallback": "Terjadi kesalahan.",
     "reloadReset": "Atur ulang & muat ulang",
-    "recoveredNote": "Sesi dilanjutkan"
+    "recoveredNote": "Sesi dilanjutkan",
+    "hintBurningOnce": "Ketuk untuk lihat sisa waktu · geser untuk gerakkan asap",
+    "doneCountSummary": "Ke-{today} hari ini · total {total}",
+    "shareMoment": "Bagikan momen ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -2179,13 +2258,16 @@ const messages = {
     "tiltUnsupported": "Không có cảm biến; hãy vuốt màn hình",
     "prefWakeLabel": "Giữ màn hình sáng",
     "howTitle": "Cách sử dụng",
-    "howLight": "Chọn **5, 15, 30 hoặc 45 phút**, rồi **trượt thanh sang phải** (hoặc vuốt qua đầu hương) để thắp.",
+    "howLight": "Chọn **5, 15, 25, 30 hoặc 45 phút**, rồi **trượt thanh sang phải** (hoặc vuốt qua đầu hương) để thắp.",
     "howSmoke": "Nghiêng điện thoại hoặc **vuốt trên màn hình** để đổi hướng khói. Tàn hương tự rơi nhẹ nhàng.",
     "howAudio": "Tiếng **chuông xoay** dịu nhẹ vang lên khi hương tàn. Hãy thử trước bằng **Nghe thử chuông**.",
     "howPrivacy": "Chạy **ngoại tuyến 100%**, không tải tài nguyên ngoài. Tùy chọn chỉ lưu trên thiết bị này.",
     "errorFallback": "Đã xảy ra lỗi.",
     "reloadReset": "Đặt lại và tải lại",
-    "recoveredNote": "Đã tiếp tục phiên trước"
+    "recoveredNote": "Đã tiếp tục phiên trước",
+    "hintBurningOnce": "Chạm để xem thời gian · vuốt để lay làn khói",
+    "doneCountSummary": "Nén thứ {today} hôm nay · tổng {total}",
+    "shareMoment": "Chia sẻ khoảnh khắc này"
   },
   "th": {
     "name": "ไทย",
@@ -2251,15 +2333,19 @@ const messages = {
     "tiltUnsupported": "ไม่พบเซนเซอร์ โปรดปัดหน้าจอ",
     "prefWakeLabel": "เปิดหน้าจอค้างไว้",
     "howTitle": "วิธีใช้งาน",
-    "howLight": "เลือก **5, 15, 30 หรือ 45 นาที** แล้ว **เลื่อนแถบไปทางขวา** เพื่อจุดธูป",
+    "howLight": "เลือก **5, 15, 25, 30 หรือ 45 นาที** แล้ว **เลื่อนแถบไปทางขวา** เพื่อจุดธูป",
     "howSmoke": "เอียงโทรศัพท์หรือ **ปัดบนหน้าจอ** เพื่อเปลี่ยนทิศควัน เถ้าธูปจะค่อย ๆ หล่นลงเอง",
     "howAudio": "เมื่อธูปหมดจะมีเสียง **ขันทิเบต** แผ่วเบา ลองกด **ลองฟังเสียง** เพื่อเช็กก่อนได้",
     "howPrivacy": "ทำงาน **ออฟไลน์ 100%** ไม่มีทรัพยากรภายนอก การตั้งค่าเก็บไว้เฉพาะบนเครื่องนี้",
     "errorFallback": "เกิดข้อผิดพลาด",
     "reloadReset": "รีเซ็ตและโหลดใหม่",
-    "recoveredNote": "ดำเนินการต่อจากครั้งก่อน"
+    "recoveredNote": "ดำเนินการต่อจากครั้งก่อน",
+    "hintBurningOnce": "แตะเพื่อดูเวลาคร่าว ๆ · ปัดเพื่อพัดควัน",
+    "doneCountSummary": "วันนี้ดอกที่ {today} · สะสม {total} ดอก",
+    "shareMoment": "แชร์ช่วงเวลานี้"
   }
 };
+
 
 function matchLanguage(tag) {
   if (!tag) return;
@@ -2283,7 +2369,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 'use strict';
 
 // --- Pure simulation helpers (also importable/testable from tools/verify.mjs) ---
-const INCENSE_DURATIONS = [5, 15, 30, 45];
+const INCENSE_DURATIONS = [5, 15, 25, 30, 45];
 const STORAGE_KEY = 'incense-timer.state.v1';
 const LANG_KEY = 'incense-timer.language';
 const SHARE_URL = 'https://peterkuo.github.io/incense-timer/';
@@ -2322,6 +2408,12 @@ function shouldDropAsh(ashFraction, threshold, hasFallenRecently = false) {
   return ashFraction >= threshold;
 }
 
+function computeAshBaseProgress(progress, threshold) {
+  if (!Number.isFinite(progress) || !Number.isFinite(threshold) || threshold <= 0) return 0;
+  const p = clamp(progress, 0, 1);
+  return Math.floor(p / threshold) * threshold;
+}
+
 function defaultState() {
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -2334,7 +2426,8 @@ function defaultState() {
     keepAwake: true,
     todayDate: todayKey(),
     todayCount: 0,
-    totalCount: 0
+    totalCount: 0,
+    burnTipSeenCount: 0
   };
 }
 
@@ -2358,7 +2451,8 @@ function sanitizeState(raw) {
     keepAwake: typeof raw.keepAwake === 'boolean' ? raw.keepAwake : base.keepAwake,
     todayDate: today,
     todayCount: sameDay && Number.isInteger(raw.todayCount) && raw.todayCount >= 0 ? raw.todayCount : 0,
-    totalCount: Number.isInteger(raw.totalCount) && raw.totalCount >= 0 ? raw.totalCount : 0
+    totalCount: Number.isInteger(raw.totalCount) && raw.totalCount >= 0 ? raw.totalCount : 0,
+    burnTipSeenCount: Number.isInteger(raw.burnTipSeenCount) && raw.burnTipSeenCount >= 0 ? raw.burnTipSeenCount : 0
   };
 }
 
@@ -2369,6 +2463,7 @@ if (typeof module !== 'undefined') {
     computeBurnProgress,
     computeRemainingMs,
     shouldDropAsh,
+    computeAshBaseProgress,
     defaultState,
     sanitizeState
   };
@@ -2505,7 +2600,11 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     }
 
     if (state.phase === 'done') {
-      el('doneCount').textContent = state.todayCount > 0 ? t('doneCountToday', { n: state.todayCount }) : '';
+      if (state.totalCount > state.todayCount && state.todayCount > 0) {
+        el('doneCount').textContent = t('doneCountSummary', { today: state.todayCount, total: state.totalCount });
+      } else {
+        el('doneCount').textContent = state.todayCount > 0 ? t('doneCountToday', { n: state.todayCount }) : '';
+      }
     }
 
     updateEmberHint();
@@ -2545,15 +2644,34 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     if (!langChoice) translate();
   });
 
-  // --- Toast feedback (zero layout shift, auto-fades in ~1.8s) ---
+  // --- Toast feedback (R098 Top Layer via popover="manual", zero layout shift, auto-fades) ---
   const toastEl = el('statusToast');
   let toastTimer = null;
+  let toastHideTimer = null;
   function showToast(text, duration = 1850) {
     if (!toastEl) return;
     toastEl.textContent = text;
-    toastEl.classList.add('visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('visible'), duration);
+    clearTimeout(toastHideTimer);
+    if (typeof toastEl.showPopover === 'function') {
+      try {
+        if (toastEl.matches(':popover-open')) toastEl.hidePopover();
+        toastEl.showPopover();
+      } catch {}
+    }
+    toastEl.classList.add('visible');
+    toastTimer = setTimeout(() => {
+      toastEl.classList.remove('visible');
+      if (typeof toastEl.hidePopover === 'function') {
+        toastHideTimer = setTimeout(() => {
+          try {
+            if (!toastEl.classList.contains('visible') && toastEl.matches(':popover-open')) {
+              toastEl.hidePopover();
+            }
+          } catch {}
+        }, 240);
+      }
+    }, duration);
   }
 
   // --- Screen Wake Lock (strictly NO silent audio keep-alive) ---
@@ -2755,6 +2873,9 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   let laminarAccum = 0;
   let peekTimer = null;
   let peekVisible = false;
+  let burnTipShowTimer = null;
+  let burnTipHideTimer = null;
+  let burnTipActive = false;
   let extinguishArmed = false;
   let extinguishTimer = null;
   let awakeTimer = null;
@@ -2774,12 +2895,12 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   function geometry() {
     const isLandscapeShort = viewH <= 500 && viewW > viewH;
     const cx = viewW * 0.5;
-    const bottomReserve = isLandscapeShort ? 74 : (state.phase === 'ready' ? 148 : 112);
+    const bottomReserve = isLandscapeShort ? 58 : (state.phase === 'ready' ? 148 : 112);
     const bowlW = clamp(Math.min(viewW * 0.34, viewH * 0.24), 96, 178);
     const bowlH = bowlW * 0.43;
     const bowlRimY = viewH - bottomReserve - bowlH;
     const moundTopY = bowlRimY - bowlH * 0.14;
-    const maxStickH = clamp(bowlRimY - (isLandscapeShort ? 82 : 178), 110, Math.min(viewH * 0.46, 360));
+    const maxStickH = clamp(bowlRimY - (isLandscapeShort ? 68 : 178), 100, Math.min(viewH * 0.46, 360));
     const stickW = clamp(bowlW * 0.036, 4.2, 6.2);
     const ashLen = state.phase === 'burning'
       ? Math.max(0, (burnProgress - ashBaseProgress) * maxStickH)
@@ -3098,22 +3219,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       ctx.restore();
     }
 
-    // 3. Soft ready-state swipe guide arc near the incense tip
-    if (state.phase === 'ready') {
-      const tipY = g.moundTopY - g.maxStickH;
-      const pulse = reducedMotion ? 0.25 : 0.18 + Math.sin(simTime * 1.9) * 0.08;
-      ctx.save();
-      ctx.strokeStyle = `rgba(216, 134, 88, ${pulse.toFixed(3)})`;
-      ctx.lineWidth = 1.25;
-      ctx.setLineDash([4, 6]);
-      ctx.beginPath();
-      ctx.moveTo(g.cx - 48, tipY - 8);
-      ctx.quadraticCurveTo(g.cx, tipY - 22, g.cx + 48, tipY - 8);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 4. Unburnt wooden incense stick
+    // 3. Unburnt wooden incense stick
     if (g.stickH > 0.5) {
       const x = g.cx - g.stickW * 0.5;
       const stickGrad = ctx.createLinearGradient(x, 0, x + g.stickW, 0);
@@ -3307,10 +3413,38 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   }
 
   // --- UI Phase Transitions ---
+  function clearBurnTip() {
+    clearTimeout(burnTipShowTimer);
+    clearTimeout(burnTipHideTimer);
+    burnTipActive = false;
+    const hint = el('emberHint');
+    if (hint) {
+      hint.classList.remove('visible');
+      hint.textContent = '';
+    }
+  }
+
+  function scheduleOnceBurnTip() {
+    clearBurnTip();
+    if (state.burnTipSeenCount >= 2) return;
+    state.burnTipSeenCount += 1;
+    saveState();
+    burnTipShowTimer = setTimeout(() => {
+      if (state.phase !== 'burning') return;
+      burnTipActive = true;
+      updateEmberHint();
+      burnTipHideTimer = setTimeout(() => {
+        burnTipActive = false;
+        updateEmberHint();
+      }, 3200);
+    }, 900);
+  }
+
   function updateEmberHint() {
     const hint = el('emberHint');
-    if (state.phase === 'ready') {
-      hint.textContent = t('hintReady');
+    if (!hint) return;
+    if (state.phase === 'burning' && burnTipActive) {
+      hint.textContent = t('hintBurningOnce');
       hint.classList.add('visible');
     } else {
       hint.textContent = '';
@@ -3392,6 +3526,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     }
     playIgniteSoftSound();
     requestWakeLock();
+    scheduleOnceBurnTip();
     if (state.tiltEnabled && !tiltAttached) {
       attachTiltListener(false);
     }
@@ -3400,6 +3535,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
   function finishIncense(silent = false) {
     if (state.phase === 'done') return;
+    clearBurnTip();
     state.phase = 'done';
     state.startedAtMs = null;
     burnProgress = 1;
@@ -3417,6 +3553,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   }
 
   function extinguishIncense() {
+    clearBurnTip();
     state.phase = 'ready';
     state.startedAtMs = null;
     burnProgress = 0;
@@ -3512,14 +3649,11 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     try { igniteTrack.releasePointerCapture(e.pointerId); } catch {}
     if (slideRatio >= 0.65) {
       lightIncense();
-    } else if (!slideMoved) {
-      // Gentle accessibility nudge: click also works on track/keyboard when rapid-tapping or desktop clicking
-      applySlideRatio(0.32);
-      setTimeout(() => {
-        if (state.phase === 'ready' && !slideDragging) lightIncense();
-      }, 120);
     } else {
       resetSlideTrack();
+      if (!slideMoved) {
+        showToast(t('slideAria'), 1600);
+      }
     }
   }
   igniteTrack.addEventListener('pointerup', endSlide);
@@ -3538,11 +3672,13 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   let lastTouchX = 0;
   let lastTouchY = 0;
   let touchStartX = 0;
+  let touchStartY = 0;
   let touchMovedDist = 0;
 
   touchArea.addEventListener('pointerdown', e => {
     touchActive = true;
     touchStartX = e.clientX;
+    touchStartY = e.clientY;
     lastTouchX = e.clientX;
     lastTouchY = e.clientY;
     touchMovedDist = 0;
@@ -3565,7 +3701,11 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     touchActive = false;
     try { touchArea.releasePointerCapture(e.pointerId); } catch {}
     if (state.phase === 'ready' && Math.abs(e.clientX - touchStartX) >= 56) {
-      lightIncense();
+      const g = geometry();
+      const tipY = g.moundTopY - g.maxStickH;
+      if (Math.abs(touchStartY - tipY) <= 130 && Math.abs(touchStartX - g.cx) <= 160) {
+        lightIncense();
+      }
     } else if (state.phase === 'burning' && touchMovedDist < 12) {
       revealTimePeek();
     }
@@ -3576,6 +3716,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   // Burning controls
   el('soundToggle').addEventListener('click', () => {
     state.soundEnabled = !state.soundEnabled;
+    if (state.soundEnabled) {
+      // Unlock AudioContext inside user gesture so mid-burn unmute still rings singing bowl
+      if (ensureAudioCtx()) scheduleAudioSuspend(1500);
+    }
     saveState();
     syncPanels();
     showToast(state.soundEnabled ? t('soundOn') : t('soundOff'));
@@ -3610,6 +3754,9 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
   el('prefSound').addEventListener('change', e => {
     state.soundEnabled = e.target.checked;
+    if (state.soundEnabled) {
+      if (ensureAudioCtx()) scheduleAudioSuspend(1500);
+    }
     saveState();
     refreshDynamicLabels();
   });
@@ -3717,7 +3864,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     }
   }
 
-  el('shareBtn').addEventListener('click', async () => {
+  async function triggerShare() {
     const shareUrl = SHARE_URL;
     if (navigator.share) {
       try {
@@ -3732,7 +3879,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       }
     }
     await copyShareUrlFallback(shareUrl);
-  });
+  }
+
+  el('shareBtn').addEventListener('click', triggerShare);
+  el('doneShareBtn').addEventListener('click', triggerShare);
 
   // Escape Hatch in-place self-recovery (stays purely static in offline copies)
   el('reloadBtn').addEventListener('click', () => {
@@ -3759,7 +3909,13 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       if (state.phase === 'burning') {
         burnProgress = computeBurnProgress(state.startedAtMs, state.minutes * 60_000, Date.now());
         if (burnProgress >= 1) finishIncense(false);
-        else requestWakeLock();
+        else {
+          const threshold = ashThresholdForMinutes(state.minutes);
+          if (burnProgress - ashBaseProgress >= threshold) {
+            ashBaseProgress = computeAshBaseProgress(burnProgress, threshold);
+          }
+          requestWakeLock();
+        }
       }
       drawScene();
       startLoop();
@@ -3782,15 +3938,22 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   resizeCanvas();
   translate();
 
+  // Honest iOS tilt state on relaunch: iOS requires a fresh user gesture for DeviceOrientation permission
+  if (state.tiltEnabled && typeof DeviceOrientationEvent?.requestPermission === 'function') {
+    state.tiltEnabled = false;
+    saveState();
+  }
+
   // Resume burning session accurately if reloaded mid-stick
   if (state.phase === 'burning') {
     burnProgress = computeBurnProgress(state.startedAtMs, state.minutes * 60_000, Date.now());
     if (burnProgress >= 1) {
       finishIncense(true);
     } else {
+      ashBaseProgress = computeAshBaseProgress(burnProgress, ashThresholdForMinutes(state.minutes));
       requestWakeLock();
       showToast(t('recoveredNote'), 2200);
-      if (state.tiltEnabled && typeof DeviceOrientationEvent?.requestPermission !== 'function') {
+      if (state.tiltEnabled) {
         attachTiltListener(false);
       }
     }

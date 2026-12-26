@@ -353,10 +353,11 @@ test('incense simulation invariants, Beta display separation, and zero silent-au
     computeBurnProgress,
     computeRemainingMs,
     shouldDropAsh,
+    computeAshBaseProgress,
     sanitizeState
   } = createRequire(import.meta.url)('../app.js');
 
-  assert.deepEqual(INCENSE_DURATIONS, [5, 15, 30, 45]);
+  assert.deepEqual(INCENSE_DURATIONS, [5, 15, 25, 30, 45]);
   assert.equal(computeBurnProgress(1000, 60000, 1000), 0);
   assert.equal(computeBurnProgress(1000, 60000, 31000), 0.5);
   assert.equal(computeBurnProgress(1000, 60000, 999999), 1);
@@ -368,10 +369,17 @@ test('incense simulation invariants, Beta display separation, and zero silent-au
   assert.equal(shouldDropAsh(0.18, 0.16, false), true);
   assert.equal(shouldDropAsh(0.25, 0.16, true), false);
 
-  const safe = sanitizeState({ phase: 'burning', startedAtMs: NaN, minutes: 999, todayCount: -5 });
+  // Mid-burn reload ash calibration prevents instant long ash drop
+  const ashBase = computeAshBaseProgress(0.65, 0.16);
+  assert.ok(Math.abs(ashBase - 0.64) < 1e-9);
+  assert.equal(shouldDropAsh(0.65 - ashBase, 0.16, false), false);
+  assert.equal(computeAshBaseProgress(0, 0.16), 0);
+
+  const safe = sanitizeState({ phase: 'burning', startedAtMs: NaN, minutes: 999, todayCount: -5, burnTipSeenCount: -2 });
   assert.equal(safe.phase, 'ready');
   assert.equal(safe.minutes, 15);
   assert.equal(safe.todayCount, 0);
+  assert.equal(safe.burnTipSeenCount, 0);
 
   assert.match(read('version.js').trim(), /^const RELEASE = 'v\d{3,}';$/);
   assert.match(read('app.js'), /BETA_LABEL\s*=\s*'Beta'/);
@@ -379,5 +387,6 @@ test('incense simulation invariants, Beta display separation, and zero silent-au
 
   const html = read('index.html');
   assert.match(html, /class="author-tag">by TaiOne<\/span>/);
+  assert.match(html, /id="statusToast"[^>]*popover="manual"/);
   assert.match(html, /id="moreApps"[^>]*href="https:\/\/peterkuo\.github\.io\/webApps\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
 });
