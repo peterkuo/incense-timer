@@ -156,6 +156,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   // --- Language & R034 safe bold formatting ---
   const languageSelect = el('language');
   const helpDialog = el('helpDialog');
+  const censerStage = el('censerStage');
   let langChoice = matchLanguage(new URLSearchParams(location.search).get('lang'));
   if (!langChoice) langChoice = matchLanguage(readStorage(LANG_KEY));
 
@@ -168,9 +169,9 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     return langChoice || detectLanguage(navigator.languages, navigator.language);
   }
 
-  function t(key, vars) {
+  function tr(key, vars) {
     const dict = messages[currentLang()] || messages.en;
-    let text = dict[key] ?? messages.en[key] ?? key;
+    let text = dict[key] ?? messages.en[key] ?? '—';
     if (vars) {
       for (const [k, v] of Object.entries(vars)) {
         text = text.replaceAll(`{${k}}`, String(v));
@@ -202,40 +203,40 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   const durationButtons = [...document.querySelectorAll('.dur-btn')];
 
   function refreshDynamicLabels() {
-    const title = t('appTitle');
+    const title = tr('appTitle');
     document.title = title;
     el('appTitle').textContent = title;
     const appleTitleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
     if (appleTitleMeta) appleTitleMeta.setAttribute('content', title);
     const descMeta = document.querySelector('meta[name="description"]');
-    if (descMeta) descMeta.setAttribute('content', `${title} — ${t('pageDescription')}`);
+    if (descMeta) descMeta.setAttribute('content', `${title} — ${tr('pageDescription')}`);
 
     for (const btn of durationButtons) {
       const m = Number(btn.dataset.minutes);
-      btn.textContent = t('minUnit', { min: m });
+      btn.textContent = tr('minUnit', { min: m });
       btn.setAttribute('aria-checked', String(m === state.minutes));
       btn.classList.toggle('active', m === state.minutes);
     }
 
-    el('durationGroup').setAttribute('aria-label', t('durationGroup'));
-    el('igniteTrack').setAttribute('aria-label', t('slideAria'));
-    el('soundToggle').setAttribute('aria-label', t('soundToggle'));
+    el('durationGroup').setAttribute('aria-label', tr('durationGroup'));
+    el('igniteTrack').setAttribute('aria-label', tr('slideAria'));
+    el('soundToggle').setAttribute('aria-label', tr('soundToggle'));
     el('soundToggle').setAttribute('aria-pressed', String(state.soundEnabled));
     el('soundIconOn').toggleAttribute('hidden', !state.soundEnabled);
     el('soundIconOff').toggleAttribute('hidden', state.soundEnabled);
-    el('moreApps')?.setAttribute('aria-label', t('moreAppsAria'));
+    el('moreApps')?.setAttribute('aria-label', tr('moreAppsAria'));
 
     if (extinguishArmed) {
-      el('extinguish').textContent = t('extinguishConfirm');
+      el('extinguish').textContent = tr('extinguishConfirm');
     } else {
-      el('extinguish').textContent = t('extinguish');
+      el('extinguish').textContent = tr('extinguish');
     }
 
     if (state.phase === 'done') {
       if (state.totalCount > state.todayCount && state.todayCount > 0) {
-        el('doneCount').textContent = t('doneCountSummary', { today: state.todayCount, total: state.totalCount });
+        el('doneCount').textContent = tr('doneCountSummary', { today: state.todayCount, total: state.totalCount });
       } else {
-        el('doneCount').textContent = state.todayCount > 0 ? t('doneCountToday', { n: state.todayCount }) : '';
+        el('doneCount').textContent = state.todayCount > 0 ? tr('doneCountToday', { n: state.todayCount }) : '';
       }
     }
 
@@ -247,17 +248,18 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     const code = currentLang();
     document.documentElement.lang = code;
     document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
-    languageSelect.options[0].textContent = t('auto');
+    languageSelect.options[0].textContent = tr('auto');
     languageSelect.value = langChoice || 'auto';
     for (const id of ['language', 'help', 'close']) {
-      el(id)?.setAttribute('aria-label', t(id));
+      el(id)?.setAttribute('aria-label', tr(id));
     }
     for (const node of document.querySelectorAll('[data-text]')) {
       const key = node.dataset.text;
-      const val = t(key);
+      const val = tr(key);
       if (val.includes('**')) setFormattedText(node, val);
       else node.textContent = val;
     }
+    syncCenserStageBox();
     refreshDynamicLabels();
   }
 
@@ -306,6 +308,44 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     }, duration);
   }
 
+  function hideToast() {
+    if (!toastEl) return;
+    clearTimeout(toastTimer);
+    clearTimeout(toastHideTimer);
+    toastEl.classList.remove('visible');
+    if (typeof toastEl.hidePopover === 'function') {
+      try {
+        if (toastEl.matches(':popover-open')) toastEl.hidePopover();
+      } catch {}
+    }
+  }
+
+  // --- Real-world desk backdrop framing (R230 mode: 'dom', anchor: 'desk') ---
+  const helpDlg = document.getElementById('helpDialog') || document.querySelector('dialog[aria-labelledby="guide"]');
+  let backdrop = null;
+  if (typeof createRealBackdrop === 'function') {
+    backdrop = createRealBackdrop({
+      slug: 'incense-timer',
+      mode: 'dom',
+      anchor: 'desk',
+      domContactShadow: false,
+      dialog: helpDlg,
+      stageEl: censerStage,
+      showToast,
+      onChange: () => {
+        syncCenserStageBox();
+        drawScene();
+      },
+      onEnterFraming: () => {
+        hideToast();
+        document.documentElement.classList.add('is-framing');
+      },
+      onExitFraming: () => {
+        document.documentElement.classList.remove('is-framing');
+      }
+    });
+  }
+  globalThis.webAppCanReload = () => !(backdrop && backdrop.isFraming());
   // --- Screen Wake Lock (strictly NO silent audio keep-alive) ---
   let wakeLock = null;
   async function requestWakeLock() {
@@ -512,27 +552,44 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   let extinguishTimer = null;
   let awakeTimer = null;
 
+  function syncCenserStageBox() {
+    if (!censerStage) return;
+    const g = geometry();
+    const stageW = Math.round(g.bowlW * 1.12);
+    const leftPx = Math.round(g.cx - stageW * 0.5);
+    const footY = Math.round(g.bowlRimY + g.bowlH + 3);
+    const topY = Math.max(8, Math.round(g.moundTopY - g.maxStickH - 24));
+    const stageH = Math.max(120, footY - topY);
+    censerStage.style.left = leftPx + 'px';
+    censerStage.style.top = topY + 'px';
+    censerStage.style.width = stageW + 'px';
+    censerStage.style.height = stageH + 'px';
+    canvas.style.left = (-leftPx) + 'px';
+    canvas.style.top = (-topY) + 'px';
+    canvas.style.width = viewW + 'px';
+    canvas.style.height = viewH + 'px';
+  }
+
   function resizeCanvas() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     viewW = Math.max(1, window.innerWidth);
     viewH = Math.max(1, window.innerHeight);
     canvas.width = Math.round(viewW * dpr);
     canvas.height = Math.round(viewH * dpr);
-    canvas.style.width = viewW + 'px';
-    canvas.style.height = viewH + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!grainPattern) grainPattern = ctx.createPattern(grainCanvas, 'repeat');
+    syncCenserStageBox();
   }
 
   function geometry() {
     const isLandscapeShort = viewH <= 500 && viewW > viewH;
     const cx = viewW * 0.5;
-    const bottomReserve = isLandscapeShort ? 58 : (state.phase === 'ready' ? 148 : 112);
+    const bottomReserve = isLandscapeShort ? 104 : 204;
     const bowlW = clamp(Math.min(viewW * 0.34, viewH * 0.24), 96, 178);
     const bowlH = bowlW * 0.43;
     const bowlRimY = viewH - bottomReserve - bowlH;
     const moundTopY = bowlRimY - bowlH * 0.14;
-    const maxStickH = clamp(bowlRimY - (isLandscapeShort ? 68 : 178), 100, Math.min(viewH * 0.46, 360));
+    const maxStickH = clamp(bowlRimY - (isLandscapeShort ? 68 : 162), 100, Math.min(viewH * 0.44, 340));
     const stickW = clamp(bowlW * 0.036, 4.2, 6.2);
     const ashLen = state.phase === 'burning'
       ? Math.max(0, (burnProgress - ashBaseProgress) * maxStickH)
@@ -770,15 +827,21 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
   function drawScene() {
     const g = geometry();
+    const hasRealBg = document.documentElement.classList.contains('rb-dom-active');
+    const isLightBg = hasRealBg && document.documentElement.dataset.rbTone === 'light';
 
-    // 1. Deep charcoal paper backdrop with seamless warm ember halo (zero banding)
-    ctx.fillStyle = '#110f0d';
-    ctx.fillRect(0, 0, viewW, viewH);
-    const vignette = ctx.createRadialGradient(g.cx, viewH * 0.48, 20, g.cx, viewH * 0.5, Math.max(viewW, viewH) * 0.72);
-    vignette.addColorStop(0, 'rgba(32, 26, 22, 0.45)');
-    vignette.addColorStop(1, 'rgba(10, 9, 8, 0.65)');
-    ctx.fillStyle = vignette;
-    ctx.fillRect(0, 0, viewW, viewH);
+    // 1. Deep charcoal paper backdrop (or transparent clear when real desk backdrop is active)
+    if (hasRealBg) {
+      ctx.clearRect(0, 0, viewW, viewH);
+    } else {
+      ctx.fillStyle = '#110f0d';
+      ctx.fillRect(0, 0, viewW, viewH);
+      const vignette = ctx.createRadialGradient(g.cx, viewH * 0.48, 20, g.cx, viewH * 0.5, Math.max(viewW, viewH) * 0.72);
+      vignette.addColorStop(0, 'rgba(32, 26, 22, 0.45)');
+      vignette.addColorStop(1, 'rgba(10, 9, 8, 0.65)');
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
 
     if (state.phase === 'burning') {
       const pulse = reducedMotion ? 0 : (Math.sin(simTime * 1.15) * 0.015 + Math.sin(simTime * 2.9) * 0.008);
@@ -788,13 +851,13 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       amb.addColorStop(0, `rgba(216, 102, 54, ${glow.toFixed(3)})`);
       amb.addColorStop(0.32, `rgba(170, 78, 42, ${(glow * 0.34).toFixed(3)})`);
       amb.addColorStop(0.68, `rgba(120, 56, 32, ${(glow * 0.08).toFixed(3)})`);
-      amb.addColorStop(1, 'rgba(17, 15, 13, 0)');
+      amb.addColorStop(1, 'rgba(216, 102, 54, 0)');
       ctx.fillStyle = amb;
       ctx.fillRect(0, 0, viewW, viewH);
     }
 
-    // Subtle paper grain texture
-    if (grainPattern) {
+    // Subtle paper grain texture (studio mode only)
+    if (!hasRealBg && grainPattern) {
       ctx.fillStyle = grainPattern;
       ctx.fillRect(0, 0, viewW, viewH);
     }
@@ -804,7 +867,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       g.cx, g.bowlRimY + g.bowlH * 0.98, 4,
       g.cx, g.bowlRimY + g.bowlH * 0.98, g.bowlW * 0.85
     );
-    shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
+    shadowGrad.addColorStop(0, hasRealBg ? 'rgba(0, 0, 0, 0.28)' : 'rgba(0, 0, 0, 0.55)');
     shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = shadowGrad;
     ctx.beginPath();
@@ -812,12 +875,13 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     ctx.fill();
 
     // 2. Smoke layer (soft particle puffs + silky laminar inner ribbon)
+    const smokeVisibilityBoost = isLightBg ? 1.42 : 1.0;
     for (let i = 0; i < smokeParticles.length; i++) {
       const s = smokeParticles[i];
       const p = s.life / s.maxLife;
       const fadeIn = Math.min(1, p / 0.14);
       const fadeOut = Math.pow(Math.max(0, 1 - p), 1.45);
-      const alpha = s.alpha * fadeIn * fadeOut;
+      const alpha = Math.min(0.85, s.alpha * fadeIn * fadeOut * smokeVisibilityBoost);
       if (alpha <= 0.004) continue;
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -840,10 +904,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
           ctx.quadraticCurveTo(laminarNodes[i].x, laminarNodes[i].y, mx, my);
         }
         if (pass === 0) {
-          ctx.strokeStyle = 'rgba(222, 216, 206, 0.13)';
+          ctx.strokeStyle = isLightBg ? 'rgba(92, 86, 78, 0.20)' : 'rgba(222, 216, 206, 0.13)';
           ctx.lineWidth = 5.4;
         } else {
-          ctx.strokeStyle = 'rgba(240, 234, 224, 0.28)';
+          ctx.strokeStyle = isLightBg ? 'rgba(248, 244, 236, 0.52)' : 'rgba(240, 234, 224, 0.28)';
           ctx.lineWidth = 1.75;
         }
         ctx.stroke();
@@ -1076,7 +1140,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     const hint = el('emberHint');
     if (!hint) return;
     if (state.phase === 'burning' && burnTipActive) {
-      hint.textContent = t('hintBurningOnce');
+      hint.textContent = tr('hintBurningOnce');
       hint.classList.add('visible');
     } else {
       hint.textContent = '';
@@ -1097,7 +1161,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     }
     const remMs = computeRemainingMs(state.startedAtMs, state.minutes * 60_000, Date.now());
     const remMin = Math.ceil(remMs / 60_000);
-    peek.textContent = remMs <= 45_000 ? t('remainingMoment') : t('remainingApprox', { min: remMin });
+    peek.textContent = remMs <= 45_000 ? tr('remainingMoment') : tr('remainingApprox', { min: remMin });
     peek.classList.add('visible');
   }
 
@@ -1126,6 +1190,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     el('prefShowTime').checked = state.showTime;
     el('prefTilt').checked = state.tiltEnabled;
     el('prefWake').checked = state.keepAwake;
+    syncCenserStageBox();
     refreshDynamicLabels();
   }
 
@@ -1199,7 +1264,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     saveState();
     releaseWakeLock();
     syncPanels();
-    showToast(t('extinguished'));
+    showToast(tr('extinguished'));
   }
 
   function resetToReady() {
@@ -1284,13 +1349,14 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     } else {
       resetSlideTrack();
       if (!slideMoved) {
-        showToast(t('slideAria'), 1600);
+        showToast(tr('slideAria'), 1600);
       }
     }
   }
   igniteTrack.addEventListener('pointerup', endSlide);
   igniteTrack.addEventListener('pointercancel', resetSlideTrack);
   igniteTrack.addEventListener('keydown', e => {
+    if (backdrop && backdrop.isFraming()) return;
     if (state.phase !== 'ready') return;
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
       e.preventDefault();
@@ -1308,6 +1374,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   let touchMovedDist = 0;
 
   touchArea.addEventListener('pointerdown', e => {
+    if (backdrop && backdrop.isFraming()) return;
     touchActive = true;
     touchStartX = e.clientX;
     touchStartY = e.clientY;
@@ -1334,8 +1401,16 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     try { touchArea.releasePointerCapture(e.pointerId); } catch {}
     if (state.phase === 'ready' && Math.abs(e.clientX - touchStartX) >= 56) {
       const g = geometry();
-      const tipY = g.moundTopY - g.maxStickH;
-      if (Math.abs(touchStartY - tipY) <= 130 && Math.abs(touchStartX - g.cx) <= 160) {
+      let tipX = g.cx;
+      let tipY = g.moundTopY - g.maxStickH;
+      let hitScale = 1;
+      if (censerStage && censerStage.offsetWidth > 0) {
+        const r = censerStage.getBoundingClientRect();
+        hitScale = r.width / censerStage.offsetWidth;
+        tipX = r.left + r.width * 0.5;
+        tipY = r.top + 24 * hitScale;
+      }
+      if (Math.abs(touchStartY - tipY) <= 130 * hitScale && Math.abs(touchStartX - tipX) <= 160 * hitScale) {
         lightIncense();
       }
     } else if (state.phase === 'burning' && touchMovedDist < 12) {
@@ -1354,7 +1429,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     }
     saveState();
     syncPanels();
-    showToast(state.soundEnabled ? t('soundOn') : t('soundOff'));
+    showToast(state.soundEnabled ? tr('soundOn') : tr('soundOff'));
   });
 
   el('extinguish').addEventListener('click', () => {
@@ -1362,12 +1437,12 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     if (!extinguishArmed) {
       extinguishArmed = true;
       el('extinguish').classList.add('armed');
-      el('extinguish').textContent = t('extinguishConfirm');
+      el('extinguish').textContent = tr('extinguishConfirm');
       clearTimeout(extinguishTimer);
       extinguishTimer = setTimeout(() => {
         extinguishArmed = false;
         el('extinguish').classList.remove('armed');
-        el('extinguish').textContent = t('extinguish');
+        el('extinguish').textContent = tr('extinguish');
       }, 3000);
     } else {
       el('extinguish').classList.remove('armed');
@@ -1390,6 +1465,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       if (ensureAudioCtx()) scheduleAudioSuspend(1500);
     }
     saveState();
+    syncCenserStageBox();
     refreshDynamicLabels();
   });
 
@@ -1422,11 +1498,11 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   }
 
   async function attachTiltListener(showFeedback) {
-    if (typeof window.DeviceOrientationEvent === 'undefined') {
+    if (!window.isSecureContext || typeof window.DeviceOrientationEvent === 'undefined') {
       state.tiltEnabled = false;
       el('prefTilt').checked = false;
       saveState();
-      if (showFeedback) showToast(t('tiltUnsupported'));
+      if (showFeedback) showToast(tr('tiltUnsupported'));
       return;
     }
     if (typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -1436,14 +1512,14 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
           state.tiltEnabled = false;
           el('prefTilt').checked = false;
           saveState();
-          if (showFeedback) showToast(t('tiltDenied'));
+          if (showFeedback) showToast(tr('tiltDenied'));
           return;
         }
       } catch {
         state.tiltEnabled = false;
         el('prefTilt').checked = false;
         saveState();
-        if (showFeedback) showToast(t('tiltDenied'));
+        if (showFeedback) showToast(tr('tiltDenied'));
         return;
       }
     }
@@ -1451,7 +1527,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       window.addEventListener('deviceorientation', handleOrientation);
       tiltAttached = true;
     }
-    if (showFeedback) showToast(t('tiltEnabled'));
+    if (showFeedback) showToast(tr('tiltEnabled'));
   }
 
   function detachTiltListener() {
@@ -1474,7 +1550,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(url);
-        showToast(t('shareCopied'));
+        showToast(tr('shareCopied'));
         return true;
       }
     } catch {}
@@ -1488,10 +1564,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       ta.select();
       const ok = document.execCommand('copy');
       ta.remove();
-      showToast(ok ? t('shareCopied') : t('shareFailed'));
+      showToast(ok ? tr('shareCopied') : tr('shareFailed'));
       return ok;
     } catch {
-      showToast(t('shareFailed'));
+      showToast(tr('shareFailed'));
       return false;
     }
   }
@@ -1501,8 +1577,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: t('appTitle'),
-          text: t('shareText'),
+          title: tr('appTitle'),
+          text: tr('shareText'),
           url: shareUrl
         });
         return;
@@ -1519,6 +1595,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   // Escape Hatch in-place self-recovery (stays purely static in offline copies)
   el('reloadBtn').addEventListener('click', () => {
     removeStorage(STORAGE_KEY);
+    removeStorage('incense-timer.backdropCfg');
     Object.assign(state, defaultState());
     burnProgress = 0;
     ashBaseProgress = 0;
@@ -1584,7 +1661,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     } else {
       ashBaseProgress = computeAshBaseProgress(burnProgress, ashThresholdForMinutes(state.minutes));
       requestWakeLock();
-      showToast(t('recoveredNote'), 2200);
+      showToast(tr('recoveredNote'), 2200);
       if (state.tiltEnabled) {
         attachTiltListener(false);
       }

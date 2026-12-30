@@ -12,6 +12,7 @@ A quiet, minimalist incense stick timer designed for phones, tablets, and deskto
 - **Tilt & touch steering**: Tilt your phone gently (optional permission on iOS) or drag across the canvas on any device to sway the smoke.
 - **No countdown anxiety**: Remaining time stays hidden by default; tap the screen to glimpse an approximate estimate or toggle faint display in **? → Preferences**.
 - **Natural ash & singing bowl chime**: Ash lengthens and drops softly into the censer mound. When the stick burns down, a synthesized Web Audio bronze singing bowl chimes gently. No silent audio keep-alive is used.
+- **Real-world desk backdrop & framing**: Import, drag-and-drop, or paste a photo of your own desk under **? → Background**, align the censer onto your tabletop with soft depth-of-field blur, and lock the framing locally on your device.
 - **18 languages & offline ready**: Automatic browser language detection with full translations across 18 locales, plus a standalone downloadable offline HTML copy.
 
 ## Platforms & limitations

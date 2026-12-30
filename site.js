@@ -2,6 +2,7 @@
 
 // Adapt this guard when replacing the counter. Preserve any work in progress.
 function canApplyUpdate() {
+  if (typeof globalThis.webAppCanReload === 'function' && !globalThis.webAppCanReload()) return false;
   return typeof incenseState === 'undefined' || incenseState.phase !== 'burning';
 }
 

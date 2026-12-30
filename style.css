@@ -49,13 +49,23 @@ body {
   display: grid;
 }
 
-.incense-canvas {
+.censer-stage {
   position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
+  left: 0;
+  top: 0;
+  width: 180px;
+  height: 360px;
   z-index: 0;
+  pointer-events: none;
+}
+
+.incense-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -262,7 +272,7 @@ button:disabled {
   inset: auto;
   margin: 0;
   left: 50%;
-  bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + 132px);
+  bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + 144px);
   transform: translate(-50%, 6px);
   max-width: min(90vw, 24rem);
   padding: 8px 16px;
@@ -797,6 +807,78 @@ footer .more-apps {
   padding-top: 4px;
 }
 
+html.is-framing .controls,
+html.is-framing .ember-hint,
+html.is-framing .time-peek {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Real-world desk photo backdrop integration (mode: 'dom', anchor: 'desk') */
+html.rb-dom-active,
+html.rb-dom-active body {
+  background: transparent !important;
+}
+
+html.rb-dom-active .topbar .brand {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(24, 21, 18, 0.82);
+  border: 1px solid rgba(234, 226, 212, 0.20);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+html.rb-dom-active .topbar .brand #appTitle {
+  color: #f3ece0 !important;
+  text-shadow: none !important;
+}
+
+html.rb-dom-active .topbar .brand .meta-line,
+html.rb-dom-active .topbar .brand #version,
+html.rb-dom-active .topbar .brand .author-tag {
+  color: #cfc5b6 !important;
+  text-shadow: none !important;
+}
+
+html.rb-dom-active .topbar #help {
+  background: rgba(24, 21, 18, 0.84) !important;
+  border-color: rgba(234, 226, 212, 0.22) !important;
+  color: #f3ece0 !important;
+  text-shadow: none !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+html.rb-dom-active .ember-hint.visible,
+html.rb-dom-active .time-peek.visible {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(24, 21, 18, 0.76);
+  border: 1px solid rgba(234, 226, 212, 0.16);
+  color: #f0e8db;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+html.rb-dom-active .controls {
+  padding: 10px 12px;
+  border-radius: 20px;
+  background: rgba(20, 17, 15, 0.66);
+  border: 1px solid rgba(234, 226, 212, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html.rb-dom-active .dur-btn:not(.active) {
+  background: rgba(26, 23, 19, 0.84);
+  color: #d6cdc0;
+}
+
+html.rb-dom-active .ignite-track {
+  background: rgba(24, 21, 18, 0.90);
+}
+
 pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -813,4 +895,8 @@ pre {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+@media (max-width: 600px) {
+  :root { --top-gap: 12px; }
 }

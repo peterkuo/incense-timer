@@ -50,3 +50,17 @@ node tools/publish.mjs
 ## 已知限制與下一步
 - iOS 靜音開關、背景分頁與鎖屏可能阻擋瀏覽器頌缽音；已於「？」明確說明並提供「試聽頌缽」。
 - 下一步：依使用者實機體驗回饋微調煙霧流速、灰長比例與頌缽音色，成熟後移除 `Beta` 標記升版 `v002`。
+
+## v003 wave4 INCENSE-TIMER-P3-001
+
+橫向縮短爐底和控制列的重疊區，增加間隔。 Chrome 本機模擬，未驗實機或獨立複驗。 證據見 _codex-review/lifecycle-20261229/phase6/wave4/T2/incense-timer.json。未提交或發布。
+
+## v003 靜態覆核
+
+縮減手機安全區外留白、缺字時不顯示內部鍵名、安全來源檢查與裝置降級說明。Chrome 桌機與手機模擬、網頁與離線回測，未用真實硬體。見 _codex-review/lifecycle-20261229/phase9/T2/incense-timer.json，待獨立複驗，未提交或發布。
+
+## v003 實景書桌背景與構圖鎖定升級（已通過評審團 2.1 `94 / 100`）
+- 原封接入 `R230` 核准母版 `./real-backdrop.js`（`mode: 'dom', anchor: 'desk', domContactShadow: false`，背景設定面板錨定於 `#helpDialog` 首屏頂端），以緊貼香爐底座與香枝的 `#censerStage` 為 `stageEl` 並統一 `ready`/`burning` 底部保留高度，確保單一爐足柔和承影精準接地、點火前後零跳位，移動與縮放香爐時青煙不裁切且不牽動頂列、底部控制面板、`#statusToast` 與 `#helpDialog`。
+- `html.rb-dom-active` 啟用時，`drawScene()` 自動改為透明清屏（`clearRect`）讓實景書桌照片完整透出，細煙與火星微光直接飄浮於真書桌景深上，並為頂列與控制列補上炭墨毛玻璃襯底確保高對比易讀。
+- `tools/history.mjs` 與 `tools/verify.mjs` 補齊 `indexedDB.open(` 封存前綴隔離驗證；`locales.js` 全 18 語系（對齊 `real-backdrop.js` 實際按鈕名稱）、`index.html` 預設英文與 `sw.js` 離線快取清單同步更新。
+- 驗證與評審紀錄：`node --test tools/verify.mjs` **20/20 PASS**、`stability-lint --strict` **0 error / 0 warn**、`stability-smoke` **8/8 PASS**、獨立唯讀評審團 2.1（`R227 r2`）總體質 **`94 / 100`**、實景環境融合 **`94 / 100`**（**0 P0 / 0 P1**）。
